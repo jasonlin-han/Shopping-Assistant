@@ -524,7 +524,7 @@
       html5QrCode = new Html5Qrcode('reader');
       html5QrCode.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 220, height: 85 } },
+        { fps: 15, qrbox: { width: 260, height: 115 } },
         (decodedText) => {
           playBeep();
           document.getElementById('barcode').value = decodedText;
