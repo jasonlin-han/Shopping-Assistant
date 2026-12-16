@@ -60,10 +60,15 @@
       padding: 4px;
     }
 
-    #reader video {
-      border-radius: 0.75rem;
-      object-fit: cover;
-    }
+    #reader {
+  max-height: 185px;
+}
+#reader video {
+  border-radius: 0.75rem;
+  object-fit: cover;
+  max-height: 185px;
+}
+
 
     #pageContainer {
       flex: 1;
@@ -519,7 +524,7 @@
       html5QrCode = new Html5Qrcode('reader');
       html5QrCode.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 250, height: 140 } },
+        { fps: 10, qrbox: { width: 220, height: 85 } },
         (decodedText) => {
           playBeep();
           document.getElementById('barcode').value = decodedText;
