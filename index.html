@@ -341,6 +341,7 @@
   <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 bg-[#21262d] border border-orange-500/50 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
 
   <script>
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxE7RQ8TLyyeQXF2nFPRjB2OQT9KddkPoVukrBCUW8wdas3hXRuVpLWAyQ5Sd53N4SztQ/exec';
     let allRecords = [];
     let html5QrCode = null;
     let isScanning = false;
@@ -558,49 +559,32 @@
       document.getElementById('recordCountBadge').textContent = allRecords.length + ' 筆';
     }
 
-    function loadRecords() {
-      const icon = document.getElementById('refreshIcon');
-      const statusIcon = document.getElementById('statusIcon');
-      const statusText = document.getElementById('statusText');
+    async function loadRecords() {
+  const icon = document.getElementById('refreshIcon');
+  const statusIcon = document.getElementById('statusIcon');
+  const statusText = document.getElementById('statusText');
 
-      icon.classList.add('fa-spin');
-      statusIcon.className = 'fa-solid fa-spinner fa-spin text-orange-500';
-      statusText.textContent = '正在同步試算表最新數據...';
+  icon.classList.add('fa-spin');
+  statusIcon.className = 'fa-solid fa-spinner fa-spin text-orange-500';
+  statusText.textContent = '正在同步試算表最新數據...';
 
-      if (typeof google === 'undefined' || !google.script || !google.script.run) {
-        icon.classList.remove('fa-spin');
-        statusIcon.className = 'fa-solid fa-triangle-exclamation text-amber-400';
-        statusText.textContent = '目前為預覽模式（部署至 Apps Script 後即可連線試算表）';
-        renderRecords();
-        return;
-      }
-
-      const timeoutId = setTimeout(() => {
-        icon.classList.remove('fa-spin');
-        statusIcon.className = 'fa-solid fa-triangle-exclamation text-amber-400';
-        statusText.textContent = '同步逾時，請檢查 GAS 部署權限或點選同步重試';
-      }, 15000);
-
-      google.script.run
-        .withSuccessHandler(data => {
-          clearTimeout(timeoutId);
-          allRecords = Array.isArray(data) ? data : [];
-          updateStats();
-          renderRecords();
-          const currentBarcode = document.getElementById('barcode').value.trim();
-          if (currentBarcode) checkBarcodeHistory(currentBarcode);
-          icon.classList.remove('fa-spin');
-          statusIcon.className = 'fa-solid fa-circle-check text-emerald-400';
-          statusText.textContent = '資料庫已更新完畢';
-        })
-        .withFailureHandler(err => {
-          clearTimeout(timeoutId);
-          icon.classList.remove('fa-spin');
-          statusIcon.className = 'fa-solid fa-triangle-exclamation text-rose-500';
-          statusText.textContent = '讀取失敗：' + (err && err.message ? err.message : err);
-        })
-        .getRecords();
-    }
+  try {
+    const res = await fetch(GAS_API_URL);
+    const json = await res.json();
+    allRecords = Array.isArray(json.data) ? json.data : [];
+    updateStats();
+    renderRecords();
+    const currentBarcode = document.getElementById('barcode').value.trim();
+    if (currentBarcode) checkBarcodeHistory(currentBarcode);
+    icon.classList.remove('fa-spin');
+    statusIcon.className = 'fa-solid fa-circle-check text-emerald-400';
+    statusText.textContent = '資料庫已更新完畢';
+  } catch (err) {
+    icon.classList.remove('fa-spin');
+    statusIcon.className = 'fa-solid fa-triangle-exclamation text-rose-500';
+    statusText.textContent = '連線失敗，請確認 GAS 部署權限設為「所有人」';
+  }
+}
 
     function checkBarcodeHistory(barcode) {
       const code = String(barcode || '').trim();
@@ -644,48 +628,44 @@
       card.classList.remove('hidden');
     }
 
-    function submitForm(e) {
-      e.preventDefault();
-      const btn = document.getElementById('submitBtn');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>儲存中...</span>';
+    async function submitForm(e) {
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>儲存中...</span>';
 
-      const combinedSpec = getCombinedSpecValue();
-      const payload = {
-        barcode: document.getElementById('barcode').value,
-        name: document.getElementById('name').value,
-        spec: combinedSpec,
-        price: document.getElementById('price').value,
-        convertedPrice: document.getElementById('convertedPrice').value || calculateConvertedPrice(combinedSpec, document.getElementById('price').value),
-        store: document.getElementById('store').value
-      };
+  const combinedSpec = getCombinedSpecValue();
+  const payload = {
+    barcode: document.getElementById('barcode').value,
+    name: document.getElementById('name').value,
+    spec: combinedSpec,
+    price: document.getElementById('price').value,
+    convertedPrice: document.getElementById('convertedPrice').value || calculateConvertedPrice(combinedSpec, document.getElementById('price').value),
+    store: document.getElementById('store').value
+  };
 
-      if (typeof google === 'undefined' || !google.script || !google.script.run) {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>儲存至雲端試算表</span>';
-        showToast('預覽模式無法寫入試算表');
-        return;
-      }
-
-      google.script.run
-        .withSuccessHandler(res => {
-          btn.disabled = false;
-          btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>儲存至雲端試算表</span>';
-          if (res && res.success) {
-            showToast(res.message);
-            clearForm();
-            loadRecords();
-          } else {
-            showToast(res && res.message ? res.message : '儲存失敗');
-          }
-        })
-        .withFailureHandler(err => {
-          btn.disabled = false;
-          btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>儲存至雲端試算表</span>';
-          showToast('發生錯誤：' + (err && err.message ? err.message : err));
-        })
-        .addRecord(payload);
+  try {
+    const res = await fetch(GAS_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'add', payload: payload })
+    });
+    const result = await res.json();
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>儲存至雲端試算表</span>';
+    if (result && result.success) {
+      showToast(result.message);
+      clearForm();
+      loadRecords();
+    } else {
+      showToast(result && result.message ? result.message : '儲存失敗');
     }
+  } catch (err) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>儲存至雲端試算表</span>';
+    showToast('發生錯誤，請檢查網路或 GAS 網址');
+  }
+}
 
     function clearForm() {
       document.getElementById('barcode').value = '';
@@ -777,25 +757,31 @@
       document.getElementById('price').focus();
     }
 
-    function removeRecord(rowIndex) {
-      if (!confirm('確定要刪除這筆價格紀錄嗎？')) return;
-      google.script.run
-        .withSuccessHandler(res => {
-          if (res && res.success) {
-            showToast('已刪除紀錄');
-            loadRecords();
-          } else {
-            showToast(res && res.message ? res.message : '刪除失敗');
-          }
-        })
-        .deleteRecord(rowIndex);
+    async function removeRecord(rowIndex) {
+  if (!confirm('確定要刪除這筆價格紀錄嗎？')) return;
+  try {
+    const res = await fetch(GAS_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'delete', rowIndex: rowIndex })
+    });
+    const result = await res.json();
+    if (result && result.success) {
+      showToast('已刪除紀錄');
+      loadRecords();
+    } else {
+      showToast(result && result.message ? result.message : '刪除失敗');
     }
+  } catch (err) {
+    showToast('刪除失敗，請檢查網路連線');
+  }
+}
 
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({
-        '&': '&', '<': '<', '>': '>', '"': '"', "'": '''
-      }[m]));
-    }
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
   </script>
 </body>
 </html>
