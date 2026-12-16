@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>購物條碼比價助手</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body {
+      background-color: #0d1117;
+      color: #e6edf3;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.modal-open {
+      overflow: hidden !important;
+      touch-action: none !important;
+    }
+
+    .dark-card {
+      background-color: #161b22;
+      border: 1px solid #30363d;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #161b22;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #ea580c;
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #f97316;
+    }
+
+    @media (min-width: 768px) {
+      .custom-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .custom-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1) hue-rotate(180deg);
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    #reader video {
+      border-radius: 0.75rem;
+      object-fit: cover;
+    }
+
+    #pageContainer {
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-page {
+      width: 100%;
+      height: 100%;
+    }
+
+    #pageScan {
+      overflow-y: auto;
+      padding-bottom: 84px;
+    }
+
+    #pageHistory {
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      padding-bottom: 64px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部橘色 Header -->
+  <header class="bg-gradient-to-r from-orange-600 to-amber-600 text-white px-4 py-3 shadow-xl sticky top-0 z-30 shrink-0">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <i class="fa-solid fa-barcode text-xl"></i>
+        <div>
+          <h1 id="headerMainTitle" class="text-lg font-bold tracking-wide">購物條碼比價助手</h1>
+          <p id="headerSubTitle" class="text-[12px] text-white/95">條碼掃描登錄 || 歷史最低價比對</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button type="button" onclick="loadRecords()" class="bg-black/20 hover:bg-black/30 text-white px-2.5 py-1.5 rounded-full text-xs font-bold transition flex items-center space-x-1">
+          <i id="refreshIcon" class="fa-solid fa-rotate-right"></i>
+          <span>同步</span>
+        </button>
+        <div class="flex items-center space-x-1.5 bg-black/20 px-2.5 py-1.5 rounded-full">
+          <button type="button" id="dotPage0" onclick="switchPage(0)" class="w-2.5 h-2.5 rounded-full bg-white transition-all"></button>
+          <button type="button" id="dotPage1" onclick="switchPage(1)" class="w-2 h-2 rounded-full bg-white/40 transition-all"></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 滿版雙頁容器 -->
+  <div id="pageContainer">
+
+    <!-- 第 1 頁：掃碼與商品登錄 -->
+    <div id="pageScan" class="app-page">
+      <main class="max-w-4xl mx-auto px-3.5 mt-4 space-y-4">
+
+        <!-- 頂部統計橫條 -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="dark-card rounded-xl p-3 border-l-4 border-l-orange-500">
+            <div class="text-[11px] text-slate-400 font-semibold">累計紀錄</div>
+            <div id="statTotalRecords" class="text-lg font-black text-white mt-0.5 font-mono">0 筆</div>
+          </div>
+          <div class="dark-card rounded-xl p-3 border-l-4 border-l-cyan-500">
+            <div class="text-[11px] text-slate-400 font-semibold">已建檔商品</div>
+            <div id="statUniqueItems" class="text-lg font-black text-cyan-400 mt-0.5 font-mono">0 款</div>
+          </div>
+          <div class="dark-card rounded-xl p-3 border-l-4 border-l-emerald-500">
+            <div class="text-[11px] text-slate-400 font-semibold">今日記錄</div>
+            <div id="statTodayCount" class="text-lg font-black text-emerald-400 mt-0.5 font-mono">0 筆</div>
+          </div>
+        </div>
+
+        <!-- 條碼掃描區塊 -->
+        <section class="dark-card rounded-2xl p-4 shadow-xl space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-100 text-sm flex items-center gap-2">
+              <i class="fa-solid fa-camera text-orange-400"></i>
+              <span>商品條碼掃描器</span>
+            </span>
+            <button type="button" id="toggleScanBtn" onclick="toggleScanner()" class="bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5">
+              <i class="fa-solid fa-qrcode"></i>
+              <span>開啟相機掃描</span>
+            </button>
+          </div>
+
+          <div id="scannerContainer" class="hidden pt-1">
+            <div id="reader" class="w-full overflow-hidden rounded-xl bg-black border border-[#30363d]"></div>
+            <p class="text-xs text-center text-slate-400 mt-2">將商品條碼對準框線中央，辨識成功後自動帶入</p>
+          </div>
+        </section>
+
+        <!-- 歷史比價提示卡片 -->
+        <section id="priceAlertCard" class="hidden rounded-2xl p-4 shadow-xl bg-amber-950/35 border border-amber-500/50 space-y-2.5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <span class="inline-block bg-amber-500 text-slate-950 text-[11px] font-extrabold px-2 py-0.5 rounded-md mb-1">
+                <i class="fa-solid fa-tag mr-1"></i>歷史比價提醒
+              </span>
+              <h3 id="alertProductName" class="font-bold text-white text-base truncate"></h3>
+              <p id="alertProductSpec" class="text-xs text-amber-200/80 mt-0.5"></p>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-[11px] text-amber-300/80 block">歷史最低價</span>
+              <span id="alertLowestPrice" class="text-xl font-black text-emerald-400 font-mono"></span>
+              <span id="alertLowestStore" class="text-[11px] text-slate-300 block"></span>
+            </div>
+          </div>
+          <div id="alertHistoryList" class="pt-2 border-t border-amber-500/25 text-xs text-slate-200 space-y-1"></div>
+        </section>
+
+        <!-- 商品記錄表單 -->
+        <section class="dark-card rounded-2xl p-4 md:p-5 shadow-xl">
+          <h2 class="text-lg font-bold text-slate-100 border-b border-[#30363d] pb-2.5 mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-pen-to-square text-orange-400"></i>
+            <span>商品資訊記錄</span>
+          </h2>
+
+          <form id="recordForm" onsubmit="submitForm(event)" class="space-y-3.5">
+            <!-- 條碼 -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">
+                <i class="fa-solid fa-barcode mr-1 text-orange-400"></i>條碼 <span class="text-rose-400">*</span>
+              </label>
+              <div class="flex gap-2">
+                <input type="text" id="barcode" required placeholder="掃描或手動輸入條碼" oninput="checkBarcodeHistory(this.value)"
+                  class="flex-1 bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-white font-mono focus:outline-none">
+                <button type="button" onclick="clearForm()" class="px-3.5 py-2.5 bg-[#21262d] hover:bg-[#30363d] text-slate-300 border border-[#30363d] rounded-xl text-xs font-bold transition">
+                  清空
+                </button>
+              </div>
+            </div>
+
+            <!-- 商品名稱 -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">
+                <i class="fa-solid fa-box-open mr-1 text-orange-400"></i>商品名稱 <span class="text-rose-400">*</span>
+              </label>
+              <input type="text" id="name" required placeholder="例如：洗髮精"
+                class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none">
+            </div>
+
+            <!-- 備註/規格（容量、重量）自己獨立一行 -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">
+                <i class="fa-solid fa-scale-balanced mr-1 text-orange-400"></i>備註 / 規格 (容量、重量)
+              </label>
+              <div class="flex gap-2">
+                <input type="number" id="specQty" min="0" step="any" placeholder="例如：2000" oninput="autoFillConvertedPrice()"
+                  class="flex-1 min-w-0 bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-white font-mono focus:outline-none">
+                <select id="specUnit" onchange="autoFillConvertedPrice()"
+                  class="w-28 shrink-0 bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-2.5 py-2.5 text-sm text-white focus:outline-none">
+                  <option value="ml" selected>ml</option>
+                  <option value="L">L</option>
+                  <option value="g">g</option>
+                  <option value="kg">kg</option>
+                  <option value="抽">抽</option>
+                  <option value="張">張</option>
+                  <option value="入">入</option>
+                  <option value="片">片</option>
+                  <option value="顆">顆</option>
+                  <option value="包">包</option>
+                  <option value="組">組</option>
+                  <option value="瓶">瓶</option>
+                  <option value="罐">罐</option>
+                  <option value="盒">盒</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 價格 跟 換算價格 同一行 -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">
+                  <i class="fa-solid fa-sack-dollar mr-1 text-orange-400"></i>價格 <span class="text-rose-400">*</span>
+                </label>
+                <input type="number" id="price" required min="0" step="0.1" placeholder="輸入價格" oninput="autoFillConvertedPrice()"
+                  class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-emerald-400 font-bold font-mono focus:outline-none">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">
+                  <i class="fa-solid fa-calculator mr-1 text-orange-400"></i>換算價格
+                </label>
+                <input type="text" id="convertedPrice" placeholder="例如：100ml / 10元"
+                  class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-cyan-300 font-mono focus:outline-none">
+              </div>
+            </div>
+
+            <!-- 發現商家 -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">
+                <i class="fa-solid fa-store mr-1 text-orange-400"></i>發現商家 <span class="text-rose-400">*</span>
+              </label>
+              <input type="text" id="store" required placeholder="輸入或點選下方常見商家"
+                class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-white mb-2 focus:outline-none">
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="setStore('全聯')" class="px-2.5 py-1 bg-[#21262d] hover:bg-orange-600/30 text-slate-200 hover:text-orange-300 border border-[#30363d] hover:border-orange-500 rounded-lg text-xs transition">全聯</button>
+                <button type="button" onclick="setStore('家樂福')" class="px-2.5 py-1 bg-[#21262d] hover:bg-orange-600/30 text-slate-200 hover:text-orange-300 border border-[#30363d] hover:border-orange-500 rounded-lg text-xs transition">家樂福</button>
+                <button type="button" onclick="setStore('7-11')" class="px-2.5 py-1 bg-[#21262d] hover:bg-orange-600/30 text-slate-200 hover:text-orange-300 border border-[#30363d] hover:border-orange-500 rounded-lg text-xs transition">7-11</button>
+                <button type="button" onclick="setStore('全家')" class="px-2.5 py-1 bg-[#21262d] hover:bg-orange-600/30 text-slate-200 hover:text-orange-300 border border-[#30363d] hover:border-orange-500 rounded-lg text-xs transition">全家</button>
+                <button type="button" onclick="setStore('美廉社')" class="px-2.5 py-1 bg-[#21262d] hover:bg-orange-600/30 text-slate-200 hover:text-orange-300 border border-[#30363d] hover:border-orange-500 rounded-lg text-xs transition">美廉社</button>
+                <button type="button" onclick="setStore('好市多')" class="px-2.5 py-1 bg-[#21262d] hover:bg-orange-600/30 text-slate-200 hover:text-orange-300 border border-[#30363d] hover:border-orange-500 rounded-lg text-xs transition">好市多</button>
+                <button type="button" onclick="setStore('寶雅')" class="px-2.5 py-1 bg-[#21262d] hover:bg-orange-600/30 text-slate-200 hover:text-orange-300 border border-[#30363d] hover:border-orange-500 rounded-lg text-xs transition">寶雅</button>
+                <button type="button" onclick="setStore('蝦皮')" class="px-2.5 py-1 bg-[#21262d] hover:bg-orange-600/30 text-slate-200 hover:text-orange-300 border border-[#30363d] hover:border-orange-500 rounded-lg text-xs transition">蝦皮</button>
+              </div>
+            </div>
+
+            <button type="submit" id="submitBtn" class="w-full py-3 bg-orange-600 hover:bg-orange-500 text-white font-bold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 mt-2">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+              <span>儲存至雲端試算表</span>
+            </button>
+          </form>
+        </section>
+
+        <!-- 狀態列 -->
+        <div class="dark-card rounded-xl p-3 flex items-center justify-between text-xs">
+          <div class="flex items-center space-x-2 text-slate-300">
+            <i id="statusIcon" class="fa-solid fa-spinner fa-spin text-orange-500"></i>
+            <span id="statusText">正在同步試算表最新數據...</span>
+          </div>
+          <span id="recordCountBadge" class="text-orange-400 font-bold font-mono">0 筆</span>
+        </div>
+
+      </main>
+    </div>
+
+    <!-- 第 2 頁：歷史比價清單（滿版撐開） -->
+    <div id="pageHistory" class="app-page">
+      <div class="max-w-4xl w-full mx-auto px-3.5 pt-3.5 pb-2 flex-1 flex flex-col overflow-hidden space-y-3">
+        <div class="dark-card rounded-2xl p-3.5 shadow-xl flex-1 flex flex-col overflow-hidden space-y-2.5">
+          <div class="flex items-center justify-between shrink-0">
+            <h2 class="text-base font-bold text-slate-100 flex items-center gap-2">
+              <i class="fa-solid fa-clock-rotate-left text-orange-400"></i>
+              <span>歷史比價紀錄</span>
+            </h2>
+            <span id="historyFilteredCount" class="text-xs bg-[#21262d] text-orange-400 border border-[#30363d] px-2.5 py-0.5 rounded-full font-bold font-mono">0 筆</span>
+          </div>
+
+          <!-- 關鍵字搜尋 -->
+          <div class="relative shrink-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-xs"></i>
+            <input type="text" id="searchInput" oninput="renderRecords()" placeholder="搜尋商品名稱、條碼、規格、換算價格或商家..."
+              class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl pl-9 pr-3 py-2 text-sm text-white focus:outline-none">
+          </div>
+
+          <div id="recordsList" class="flex-1 overflow-y-auto space-y-2.5 custom-scrollbar pr-0.5">
+            <div class="text-center py-10 text-slate-400 text-xs">
+              <i class="fa-solid fa-spinner fa-spin mr-1"></i> 載入資料中...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 固定底部導覽列 -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-[#161b22] border-t border-[#30363d] z-40 py-2 px-8">
+    <div class="max-w-md mx-auto flex justify-around items-center text-slate-400 text-xs">
+      <button type="button" id="navBtnScan" onclick="switchPage(0)" class="flex flex-col items-center space-y-1 text-orange-500 hover:text-orange-400 transition focus:outline-none">
+        <i class="fa-solid fa-barcode text-lg"></i>
+        <span class="font-bold">掃碼登錄</span>
+      </button>
+
+      <button type="button" id="navBtnHistory" onclick="switchPage(1)" class="flex flex-col items-center space-y-1 hover:text-orange-400 transition focus:outline-none">
+        <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+        <span class="font-bold">比價紀錄</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 提示訊息 Toast -->
+  <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 bg-[#21262d] border border-orange-500/50 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+  <script>
+    let allRecords = [];
+    let html5QrCode = null;
+    let isScanning = false;
+    let currentPage = 0;
+
+    window.addEventListener('DOMContentLoaded', function() {
+      loadRecords();
+    });
+
+    function getTodayTaipeiStr() {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Taipei',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(new Date());
+    }
+
+    function getCombinedSpecValue() {
+      const qty = (document.getElementById('specQty')?.value || '').trim();
+      const unit = (document.getElementById('specUnit')?.value || '').trim();
+      if (!qty) return '';
+      return `${qty}${unit}`;
+    }
+
+    function setSpecFieldsFromString(specStr) {
+      const raw = String(specStr || '').trim();
+      const qtyEl = document.getElementById('specQty');
+      const unitEl = document.getElementById('specUnit');
+      if (!qtyEl || !unitEl) return;
+
+      const m = raw.match(/^(\d+(?:\.\d+)?)\s*(ml|L|l|g|kg|抽|張|入|片|顆|包|組|瓶|罐|盒)$/i);
+      if (m) {
+        qtyEl.value = m[1];
+        const matchedUnit = m[2].toLowerCase() === 'l' ? 'L' : m[2];
+        if ([...unitEl.options].some(o => o.value === matchedUnit)) {
+          unitEl.value = matchedUnit;
+        }
+      } else {
+        qtyEl.value = '';
+      }
+    }
+
+    function calculateConvertedPrice(specText, priceVal) {
+      const price = Number(priceVal) || 0;
+      const raw = String(specText || '').trim().toLowerCase();
+      if (price <= 0 || !raw) return '';
+
+      const lMatch = raw.match(/(\d+(?:\.\d+)?)\s*(?:l|公升)(?![a-z])/);
+      if (lMatch) {
+        const ml = parseFloat(lMatch[1]) * 1000;
+        if (ml > 0) return `100ml / ${formatNum((price / ml) * 100)}元`;
+      }
+
+      const mlMatch = raw.match(/(\d+(?:\.\d+)?)\s*(?:ml|毫升|cc)/);
+      if (mlMatch) {
+        const ml = parseFloat(mlMatch[1]);
+        if (ml > 0) return `100ml / ${formatNum((price / ml) * 100)}元`;
+      }
+
+      const kgMatch = raw.match(/(\d+(?:\.\d+)?)\s*(?:kg|公斤)/);
+      if (kgMatch) {
+        const g = parseFloat(kgMatch[1]) * 1000;
+        if (g > 0) return `100g / ${formatNum((price / g) * 100)}元`;
+      }
+
+      const gMatch = raw.match(/(\d+(?:\.\d+)?)\s*(?:g|公克)(?![a-z])/);
+      if (gMatch) {
+        const g = parseFloat(gMatch[1]);
+        if (g > 0) return `100g / ${formatNum((price / g) * 100)}元`;
+      }
+
+      const unitMatch = raw.match(/(\d+(?:\.\d+)?)\s*(抽|張|入|片|顆|包|組|瓶|罐|盒)/);
+      if (unitMatch) {
+        const qty = parseFloat(unitMatch[1]);
+        const unit = unitMatch[2];
+        if (qty > 0) return `1${unit} / ${formatNum(price / qty)}元`;
+      }
+
+      return '';
+    }
+
+    function formatNum(num) {
+      if (!isFinite(num)) return '0';
+      const rounded = Math.round(num * 100) / 100;
+      return Number.isInteger(rounded) ? rounded.toLocaleString() : rounded.toFixed(2).replace(/\.?0+$/, '');
+    }
+
+    function autoFillConvertedPrice() {
+      const spec = getCombinedSpecValue();
+      const price = document.getElementById('price')?.value || 0;
+      const convertedInput = document.getElementById('convertedPrice');
+      if (convertedInput) {
+        convertedInput.value = calculateConvertedPrice(spec, price);
+      }
+    }
+
+    function setStore(storeName) {
+      document.getElementById('store').value = storeName;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2600);
+    }
+
+    function switchPage(pageIndex) {
+      currentPage = pageIndex;
+      const pageScan = document.getElementById('pageScan');
+      const pageHistory = document.getElementById('pageHistory');
+      const dot0 = document.getElementById('dotPage0');
+      const dot1 = document.getElementById('dotPage1');
+      const navScan = document.getElementById('navBtnScan');
+      const navHistory = document.getElementById('navBtnHistory');
+      const titleEl = document.getElementById('headerMainTitle');
+      const subEl = document.getElementById('headerSubTitle');
+
+      if (pageIndex === 0) {
+        pageScan.style.display = 'block';
+        pageHistory.style.display = 'none';
+        dot0.className = 'w-2.5 h-2.5 rounded-full bg-white transition-all';
+        dot1.className = 'w-2 h-2 rounded-full bg-white/40 transition-all';
+        navScan.classList.add('text-orange-500');
+        navHistory.classList.remove('text-orange-500');
+        titleEl.textContent = '購物條碼比價助手';
+        subEl.textContent = '條碼掃描登錄 || 歷史最低價比對';
+      } else {
+        stopScanner();
+        pageScan.style.display = 'none';
+        pageHistory.style.display = 'flex';
+        dot0.className = 'w-2 h-2 rounded-full bg-white/40 transition-all';
+        dot1.className = 'w-2.5 h-2.5 rounded-full bg-white transition-all';
+        navScan.classList.remove('text-orange-500');
+        navHistory.classList.add('text-orange-500');
+        titleEl.textContent = '歷史比價紀錄';
+        subEl.textContent = '商品價格查詢 || 最低價標示';
+      }
+    }
+
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1046.5, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.15);
+      } catch (e) {}
+    }
+
+    function toggleScanner() {
+      if (isScanning) {
+        stopScanner();
+      } else {
+        startScanner();
+      }
+    }
+
+    function startScanner() {
+      const container = document.getElementById('scannerContainer');
+      const btn = document.getElementById('toggleScanBtn');
+      container.classList.remove('hidden');
+      btn.innerHTML = '<i class="fa-solid fa-stop"></i><span>關閉相機</span>';
+      btn.className = 'bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5';
+
+      html5QrCode = new Html5Qrcode('reader');
+      html5QrCode.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 250, height: 140 } },
+        (decodedText) => {
+          playBeep();
+          document.getElementById('barcode').value = decodedText;
+          checkBarcodeHistory(decodedText);
+          showToast('掃描成功：' + decodedText);
+          stopScanner();
+        },
+        () => {}
+      ).then(() => {
+        isScanning = true;
+      }).catch(() => {
+        showToast('無法開啟相機，請確認瀏覽器權限');
+        stopScanner();
+      });
+    }
+
+    function stopScanner() {
+      const container = document.getElementById('scannerContainer');
+      const btn = document.getElementById('toggleScanBtn');
+      if (html5QrCode && isScanning) {
+        html5QrCode.stop().then(() => {
+          html5QrCode.clear();
+        }).catch(() => {});
+      }
+      isScanning = false;
+      container.classList.add('hidden');
+      btn.innerHTML = '<i class="fa-solid fa-qrcode"></i><span>開啟相機掃描</span>';
+      btn.className = 'bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5';
+    }
+
+    function updateStats() {
+      const todayStr = getTodayTaipeiStr();
+      const uniqueBarcodes = new Set(allRecords.map(r => r.barcode).filter(Boolean));
+      const todayCount = allRecords.filter(r => normalizeComparableDate(r.timestamp || r.date) === todayStr).length;
+
+      document.getElementById('statTotalRecords').textContent = allRecords.length + ' 筆';
+      document.getElementById('statUniqueItems').textContent = uniqueBarcodes.size + ' 款';
+      document.getElementById('statTodayCount').textContent = todayCount + ' 筆';
+      document.getElementById('recordCountBadge').textContent = allRecords.length + ' 筆';
+    }
+
+    function loadRecords() {
+      const icon = document.getElementById('refreshIcon');
+      const statusIcon = document.getElementById('statusIcon');
+      const statusText = document.getElementById('statusText');
+
+      icon.classList.add('fa-spin');
+      statusIcon.className = 'fa-solid fa-spinner fa-spin text-orange-500';
+      statusText.textContent = '正在同步試算表最新數據...';
+
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        icon.classList.remove('fa-spin');
+        statusIcon.className = 'fa-solid fa-triangle-exclamation text-amber-400';
+        statusText.textContent = '目前為預覽模式（部署至 Apps Script 後即可連線試算表）';
+        renderRecords();
+        return;
+      }
+
+      const timeoutId = setTimeout(() => {
+        icon.classList.remove('fa-spin');
+        statusIcon.className = 'fa-solid fa-triangle-exclamation text-amber-400';
+        statusText.textContent = '同步逾時，請檢查 GAS 部署權限或點選同步重試';
+      }, 15000);
+
+      google.script.run
+        .withSuccessHandler(data => {
+          clearTimeout(timeoutId);
+          allRecords = Array.isArray(data) ? data : [];
+          updateStats();
+          renderRecords();
+          const currentBarcode = document.getElementById('barcode').value.trim();
+          if (currentBarcode) checkBarcodeHistory(currentBarcode);
+          icon.classList.remove('fa-spin');
+          statusIcon.className = 'fa-solid fa-circle-check text-emerald-400';
+          statusText.textContent = '資料庫已更新完畢';
+        })
+        .withFailureHandler(err => {
+          clearTimeout(timeoutId);
+          icon.classList.remove('fa-spin');
+          statusIcon.className = 'fa-solid fa-triangle-exclamation text-rose-500';
+          statusText.textContent = '讀取失敗：' + (err && err.message ? err.message : err);
+        })
+        .getRecords();
+    }
+
+    function checkBarcodeHistory(barcode) {
+      const code = String(barcode || '').trim();
+      const card = document.getElementById('priceAlertCard');
+      if (!code) {
+        card.classList.add('hidden');
+        return;
+      }
+
+      const matches = allRecords.filter(r => r.barcode === code);
+      if (matches.length === 0) {
+        card.classList.add('hidden');
+        return;
+      }
+
+      const latest = matches[0];
+      const nameInput = document.getElementById('name');
+      const specQtyInput = document.getElementById('specQty');
+      if (!nameInput.value) nameInput.value = latest.name;
+      if (!specQtyInput.value && latest.spec) setSpecFieldsFromString(latest.spec);
+      autoFillConvertedPrice();
+
+      const lowest = matches.reduce((min, cur) => cur.price < min.price ? cur : min, matches[0]);
+      const lowestTime = lowest.timestamp || lowest.date;
+
+      document.getElementById('alertProductName').textContent = latest.name;
+      document.getElementById('alertProductSpec').textContent = latest.spec ? `規格：${latest.spec}` : '';
+      document.getElementById('alertLowestPrice').textContent = `$${lowest.price.toLocaleString()}`;
+      document.getElementById('alertLowestStore').textContent = `${lowest.store}${lowestTime ? ` (${lowestTime})` : ''}`;
+
+      document.getElementById('alertHistoryList').innerHTML = matches.slice(0, 3).map(m => {
+        const ts = m.timestamp || m.date;
+        return `
+          <div class="flex justify-between gap-2">
+            <span class="truncate">${escapeHtml(ts)}${ts ? ' · ' : ''}<b class="text-white">${escapeHtml(m.store)}</b>${m.spec ? ` <span class="text-slate-400">(${escapeHtml(m.spec)})</span>` : ''}${m.convertedPrice ? ` <span class="text-cyan-300">[${escapeHtml(m.convertedPrice)}]</span>` : ''}</span>
+            <span class="font-bold font-mono shrink-0 ${m.price === lowest.price ? 'text-emerald-400' : 'text-slate-200'}">$${m.price.toLocaleString()}</span>
+          </div>
+        `;
+      }).join('');
+
+      card.classList.remove('hidden');
+    }
+
+    function submitForm(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>儲存中...</span>';
+
+      const combinedSpec = getCombinedSpecValue();
+      const payload = {
+        barcode: document.getElementById('barcode').value,
+        name: document.getElementById('name').value,
+        spec: combinedSpec,
+        price: document.getElementById('price').value,
+        convertedPrice: document.getElementById('convertedPrice').value || calculateConvertedPrice(combinedSpec, document.getElementById('price').value),
+        store: document.getElementById('store').value
+      };
+
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>儲存至雲端試算表</span>';
+        showToast('預覽模式無法寫入試算表');
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>儲存至雲端試算表</span>';
+          if (res && res.success) {
+            showToast(res.message);
+            clearForm();
+            loadRecords();
+          } else {
+            showToast(res && res.message ? res.message : '儲存失敗');
+          }
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>儲存至雲端試算表</span>';
+          showToast('發生錯誤：' + (err && err.message ? err.message : err));
+        })
+        .addRecord(payload);
+    }
+
+    function clearForm() {
+      document.getElementById('barcode').value = '';
+      document.getElementById('name').value = '';
+      document.getElementById('specQty').value = '';
+      document.getElementById('price').value = '';
+      document.getElementById('convertedPrice').value = '';
+      document.getElementById('priceAlertCard').classList.add('hidden');
+    }
+
+    function normalizeComparableDate(val) {
+      const m = String(val || '').trim().match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
+      if (!m) return '';
+      return `${m[1]}-${String(Number(m[2])).padStart(2, '0')}-${String(Number(m[3])).padStart(2, '0')}`;
+    }
+
+    function getLowestPriceMap() {
+      const map = {};
+      allRecords.forEach(r => {
+        if (!map[r.barcode] || r.price < map[r.barcode]) {
+          map[r.barcode] = r.price;
+        }
+      });
+      return map;
+    }
+
+    function renderRecords() {
+      const keyword = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+
+      const filtered = allRecords.filter(r =>
+        r.name.toLowerCase().includes(keyword) ||
+        r.barcode.toLowerCase().includes(keyword) ||
+        (r.spec && r.spec.toLowerCase().includes(keyword)) ||
+        (r.convertedPrice && r.convertedPrice.toLowerCase().includes(keyword)) ||
+        (r.timestamp && r.timestamp.toLowerCase().includes(keyword)) ||
+        r.store.toLowerCase().includes(keyword)
+      );
+
+      document.getElementById('historyFilteredCount').textContent = filtered.length + ' 筆';
+      const container = document.getElementById('recordsList');
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="text-center py-10 text-slate-400 text-xs">尚無符合的紀錄</div>';
+        return;
+      }
+
+      const lowestMap = getLowestPriceMap();
+
+      container.innerHTML = filtered.map(r => {
+        const isLowest = r.price === lowestMap[r.barcode];
+        const convertedText = r.convertedPrice || calculateConvertedPrice(r.spec, r.price);
+        const ts = r.timestamp || r.date;
+        return `
+          <div class="p-3 rounded-xl border ${isLowest ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-[#30363d] bg-[#21262d]'} flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-slate-100 text-sm truncate">${escapeHtml(r.name)}</span>
+                ${r.spec ? `<span class="text-[11px] bg-[#0d1117] text-orange-300 border border-[#30363d] px-1.5 py-0.5 rounded">${escapeHtml(r.spec)}</span>` : ''}
+                ${convertedText ? `<span class="text-[11px] bg-cyan-950/60 text-cyan-300 border border-cyan-500/30 px-1.5 py-0.5 rounded font-mono">${escapeHtml(convertedText)}</span>` : ''}
+                ${isLowest ? `<span class="text-[10px] bg-emerald-500 text-slate-950 px-1.5 py-0.5 rounded font-extrabold">最低價</span>` : ''}
+              </div>
+              <div class="text-[11px] text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
+                <span><i class="fa-solid fa-store text-orange-400 mr-0.5"></i>${escapeHtml(r.store)}</span>
+                ${ts ? `<span><i class="fa-regular fa-clock text-slate-500 mr-0.5"></i>${escapeHtml(ts)}</span>` : ''}
+                <span class="font-mono text-slate-500">#${escapeHtml(r.barcode)}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-base font-black font-mono ${isLowest ? 'text-emerald-400' : 'text-white'}">$${r.price.toLocaleString()}</span>
+              <button type="button" onclick="fillFromRecord('${escapeHtml(r.barcode)}')" class="p-1.5 text-orange-400 hover:bg-[#30363d] rounded-lg transition" title="再次記錄此商品">
+                <i class="fa-solid fa-plus-circle"></i>
+              </button>
+              <button type="button" onclick="removeRecord(${r.rowIndex})" class="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg transition" title="刪除">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function fillFromRecord(barcode) {
+      switchPage(0);
+      document.getElementById('barcode').value = barcode;
+      document.getElementById('name').value = '';
+      document.getElementById('specQty').value = '';
+      document.getElementById('convertedPrice').value = '';
+      checkBarcodeHistory(barcode);
+      document.getElementById('price').focus();
+    }
+
+    function removeRecord(rowIndex) {
+      if (!confirm('確定要刪除這筆價格紀錄嗎？')) return;
+      google.script.run
+        .withSuccessHandler(res => {
+          if (res && res.success) {
+            showToast('已刪除紀錄');
+            loadRecords();
+          } else {
+            showToast(res && res.message ? res.message : '刪除失敗');
+          }
+        })
+        .deleteRecord(rowIndex);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&', '<': '<', '>': '>', '"': '"', "'": '''
+      }[m]));
+    }
+  </script>
+</body>
+</html>
