@@ -829,7 +829,7 @@
     }
 
 
-        function renderRecords() {
+    function renderRecords() {
       const keyword = (document.getElementById('searchInput').value || '').trim().toLowerCase();
 
       const filtered = allRecords.filter(r =>
@@ -858,24 +858,24 @@
         const ts = r.timestamp || r.date;
         return `
           <div class="p-3.5 rounded-xl border ${isLowest ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-[#30363d] bg-[#21262d]'} space-y-2">
-            <!-- 第 1 列：完整商品名稱（不截斷）＋ 右側操作按鈕 -->
-            <div class="flex items-start justify-between gap-2">
-              <span class="font-bold text-slate-100 text-sm leading-snug break-words flex-1">${escapeHtml(r.name)}</span>
-              <div class="flex items-center gap-1 shrink-0 -mt-1 -mr-1">
+            <!-- 第 1 列：100% 滿版商品名稱 -->
+            <div>
+              <span class="font-bold text-slate-100 text-sm leading-snug break-words block">${escapeHtml(r.name)}</span>
+            </div>
+
+            <!-- 第 2 列：規格 ＋ 換算價格（左側） || ＋ 與垃圾桶按鈕（右側，位於價格正上方） -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${r.spec ? `<span class="text-[11px] bg-[#0d1117] text-orange-300 border border-[#30363d] px-2 py-0.5 rounded font-mono">${escapeHtml(r.spec)}</span>` : ''}
+                ${convertedText ? `<span class="text-[11px] bg-cyan-950/60 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded font-mono">${escapeHtml(convertedText)}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1 shrink-0 -mr-1">
                 ${r.barcode ? `<button type="button" onclick="fillFromRecord('${escapeHtml(r.barcode)}')" class="p-1.5 text-orange-400 hover:bg-[#30363d] rounded-lg transition" title="再次記錄此商品"><i class="fa-solid fa-plus-circle"></i></button>` : ''}
                 <button type="button" onclick="removeRecord(${r.rowIndex})" class="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg transition" title="刪除"><i class="fa-solid fa-trash-can"></i></button>
               </div>
             </div>
 
-            <!-- 第 2 列：規格 ＋ 換算價格 同一行 -->
-            ${(r.spec || convertedText) ? `
-              <div class="flex items-center gap-1.5 flex-wrap">
-                ${r.spec ? `<span class="text-[11px] bg-[#0d1117] text-orange-300 border border-[#30363d] px-2 py-0.5 rounded font-mono">${escapeHtml(r.spec)}</span>` : ''}
-                ${convertedText ? `<span class="text-[11px] bg-cyan-950/60 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded font-mono">${escapeHtml(convertedText)}</span>` : ''}
-              </div>
-            ` : ''}
-
-            <!-- 第 3 列：發現商家 ＋ 最低價 同一行，右側顯示價格 -->
+            <!-- 第 3 列：發現商家 ＋ 最低價（左側） || 價格（右側） -->
             <div class="flex items-center justify-between gap-2 pt-0.5">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-xs font-bold text-orange-300 bg-orange-500/10 border border-orange-500/30 px-2 py-0.5 rounded">
