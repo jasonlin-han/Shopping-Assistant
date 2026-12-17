@@ -192,16 +192,17 @@
             <!-- 條碼 -->
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1">
-                <i class="fa-solid fa-barcode mr-1 text-orange-400"></i>條碼 <span class="text-rose-400">*</span>
+              <i class="fa-solid fa-barcode mr-1 text-orange-400"></i>條碼 <span class="text-slate-400 font-normal">(選填)</span>
               </label>
               <div class="flex gap-2">
-                <input type="text" id="barcode" required placeholder="掃描或手動輸入條碼" oninput="checkBarcodeHistory(this.value)"
+                <input type="text" id="barcode" placeholder="掃描、輸入條碼，或留空直接記錄" oninput="checkBarcodeHistory(this.value)"
                   class="flex-1 bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-white font-mono focus:outline-none">
                 <button type="button" onclick="clearForm()" class="px-3.5 py-2.5 bg-[#21262d] hover:bg-[#30363d] text-slate-300 border border-[#30363d] rounded-xl text-xs font-bold transition">
                   清空
                 </button>
               </div>
             </div>
+
 
             <!-- 商品名稱 -->
             <div>
@@ -347,12 +348,81 @@
   <!-- 提示訊息 Toast -->
   <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 bg-[#21262d] border border-orange-500/50 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
 
+    <div id="passcodeModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="dark-card rounded-2xl p-6 w-full max-w-xs shadow-2xl space-y-4 border border-orange-500/40">
+      <div class="text-center space-y-1.5">
+        <div class="w-12 h-12 rounded-full bg-orange-500/15 border border-orange-500/40 text-orange-400 flex items-center justify-center mx-auto text-xl">
+          <i class="fa-solid fa-lock"></i>
+        </div>
+        <h3 class="text-base font-bold text-white pt-1">雲端資料庫已鎖定</h3>
+        <p class="text-xs text-slate-400">請輸入通行密碼以讀取與儲存比價紀錄</p>
+      </div>
+      <form onsubmit="submitPasscode(event)" class="space-y-3">
+        <div class="relative">
+          <input type="password" id="passcodeInput" autocomplete="current-password" placeholder="請輸入通行密碼"
+            class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-white font-mono text-center tracking-widest focus:outline-none">
+          <button type="button" onclick="togglePasscodeVisibility()" class="absolute right-3 top-2.5 text-slate-400 hover:text-slate-200 text-xs">
+            <i id="passcodeEyeIcon" class="fa-solid fa-eye"></i>
+          </button>
+        </div>
+        <p id="passcodeErrorMsg" class="hidden text-xs text-rose-400 text-center font-semibold"></p>
+        <button type="submit" class="w-full py-2.5 bg-orange-600 hover:bg-orange-500 text-white font-bold text-sm rounded-xl shadow-lg transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-unlock"></i>
+          <span>解鎖進入</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxE7RQ8TLyyeQXF2nFPRjB2OQT9KddkPoVukrBCUW8wdas3hXRuVpLWAyQ5Sd53N4SztQ/exec';
     let allRecords = [];
     let html5QrCode = null;
     let isScanning = false;
     let currentPage = 0;
+
+        function getAccessToken() {
+      return localStorage.getItem('SHOPPING_PASSCODE') || '';
+    }
+
+    function openPasscodeModal(errMsg = '') {
+      const modal = document.getElementById('passcodeModal');
+      const input = document.getElementById('passcodeInput');
+      const errEl = document.getElementById('passcodeErrorMsg');
+      if (errMsg) {
+        errEl.textContent = errMsg;
+        errEl.classList.remove('hidden');
+      } else {
+        errEl.classList.add('hidden');
+      }
+      modal.classList.remove('hidden');
+      setTimeout(() => input.focus(), 100);
+    }
+
+    function togglePasscodeVisibility() {
+      const input = document.getElementById('passcodeInput');
+      const icon = document.getElementById('passcodeEyeIcon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'fa-solid fa-eye-slash';
+      } else {
+        input.type = 'password';
+        icon.className = 'fa-solid fa-eye';
+      }
+    }
+
+    function submitPasscode(e) {
+      e.preventDefault();
+      const val = (document.getElementById('passcodeInput').value || '').trim();
+      if (!val) {
+        openPasscodeModal('請輸入通行密碼');
+        return;
+      }
+      localStorage.setItem('SHOPPING_PASSCODE', val);
+      document.getElementById('passcodeInput').value = '';
+      document.getElementById('passcodeModal').classList.add('hidden');
+      loadRecords();
+    }
 
     window.addEventListener('DOMContentLoaded', function() {
       loadRecords();
@@ -566,32 +636,48 @@
       document.getElementById('recordCountBadge').textContent = allRecords.length + ' 筆';
     }
 
-    async function loadRecords() {
-  const icon = document.getElementById('refreshIcon');
-  const statusIcon = document.getElementById('statusIcon');
-  const statusText = document.getElementById('statusText');
+       async function loadRecords() {
+      const icon = document.getElementById('refreshIcon');
+      const statusIcon = document.getElementById('statusIcon');
+      const statusText = document.getElementById('statusText');
 
-  icon.classList.add('fa-spin');
-  statusIcon.className = 'fa-solid fa-spinner fa-spin text-orange-500';
-  statusText.textContent = '正在同步試算表最新數據...';
+      icon.classList.add('fa-spin');
+      statusIcon.className = 'fa-solid fa-spinner fa-spin text-orange-500';
+      statusText.textContent = '正在同步試算表最新數據...';
 
-  try {
-    const res = await fetch(GAS_API_URL);
-    const json = await res.json();
-    allRecords = Array.isArray(json.data) ? json.data : [];
-    updateStats();
-    renderRecords();
-    const currentBarcode = document.getElementById('barcode').value.trim();
-    if (currentBarcode) checkBarcodeHistory(currentBarcode);
-    icon.classList.remove('fa-spin');
-    statusIcon.className = 'fa-solid fa-circle-check text-emerald-400';
-    statusText.textContent = '資料庫已更新完畢';
-  } catch (err) {
-    icon.classList.remove('fa-spin');
-    statusIcon.className = 'fa-solid fa-triangle-exclamation text-rose-500';
-    statusText.textContent = '連線失敗，請確認 GAS 部署權限設為「所有人」';
-  }
-}
+      try {
+        const token = getAccessToken();
+        if (!token) {
+          icon.classList.remove('fa-spin');
+          statusIcon.className = 'fa-solid fa-lock text-amber-400';
+          statusText.textContent = '請輸入通行密碼以同步資料';
+          openPasscodeModal();
+          return;
+        }
+        const res = await fetch(`${GAS_API_URL}?token=${encodeURIComponent(token)}`);
+        const json = await res.json();
+        if (json.authError) {
+          localStorage.removeItem('SHOPPING_PASSCODE');
+          icon.classList.remove('fa-spin');
+          statusIcon.className = 'fa-solid fa-lock text-rose-500';
+          statusText.textContent = '密碼錯誤，請重新驗證';
+          openPasscodeModal('通行密碼錯誤，請重新輸入');
+          return;
+        }
+        allRecords = Array.isArray(json.data) ? json.data : [];
+        updateStats();
+        renderRecords();
+        const currentBarcode = document.getElementById('barcode').value.trim();
+        if (currentBarcode) checkBarcodeHistory(currentBarcode);
+        icon.classList.remove('fa-spin');
+        statusIcon.className = 'fa-solid fa-circle-check text-emerald-400';
+        statusText.textContent = '資料庫已更新完畢';
+      } catch (err) {
+        icon.classList.remove('fa-spin');
+        statusIcon.className = 'fa-solid fa-triangle-exclamation text-rose-500';
+        statusText.textContent = '連線失敗，請確認 GAS 部署權限設為「所有人」';
+      }
+    }
 
     function checkBarcodeHistory(barcode) {
       const code = String(barcode || '').trim();
@@ -655,8 +741,8 @@
     const res = await fetch(GAS_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'add', payload: payload })
-    });
+      body: JSON.stringify({ action: 'add', token: getAccessToken(), payload: payload })
+
     const result = await res.json();
     btn.disabled = false;
     btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>儲存至雲端試算表</span>';
@@ -770,8 +856,8 @@
     const res = await fetch(GAS_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'delete', rowIndex: rowIndex })
-    });
+      body: JSON.stringify({ action: 'delete', token: getAccessToken(), rowIndex: rowIndex })
+
     const result = await res.json();
     if (result && result.success) {
       showToast('已刪除紀錄');
