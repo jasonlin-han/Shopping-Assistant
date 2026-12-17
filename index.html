@@ -829,7 +829,7 @@
     }
 
 
-    function renderRecords() {
+        function renderRecords() {
       const keyword = (document.getElementById('searchInput').value || '').trim().toLowerCase();
 
       const filtered = allRecords.filter(r =>
@@ -838,6 +838,7 @@
         (r.spec && r.spec.toLowerCase().includes(keyword)) ||
         (r.convertedPrice && r.convertedPrice.toLowerCase().includes(keyword)) ||
         (r.timestamp && r.timestamp.toLowerCase().includes(keyword)) ||
+        (r.promoPeriod && r.promoPeriod.toLowerCase().includes(keyword)) ||
         r.store.toLowerCase().includes(keyword)
       );
 
@@ -852,33 +853,44 @@
       const lowestMap = getLowestPriceMap();
 
       container.innerHTML = filtered.map(r => {
-        const isLowest = r.price === lowestMap[r.barcode];
+        const isLowest = r.barcode && r.price === lowestMap[r.barcode];
         const convertedText = r.convertedPrice || calculateConvertedPrice(r.spec, r.price);
         const ts = r.timestamp || r.date;
         return `
-          <div class="p-3 rounded-xl border ${isLowest ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-[#30363d] bg-[#21262d]'} flex items-center justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-bold text-slate-100 text-sm truncate">${escapeHtml(r.name)}</span>
-                ${r.spec ? `<span class="text-[11px] bg-[#0d1117] text-orange-300 border border-[#30363d] px-1.5 py-0.5 rounded">${escapeHtml(r.spec)}</span>` : ''}
-                ${convertedText ? `<span class="text-[11px] bg-cyan-950/60 text-cyan-300 border border-cyan-500/30 px-1.5 py-0.5 rounded font-mono">${escapeHtml(convertedText)}</span>` : ''}
-                ${isLowest ? `<span class="text-[10px] bg-emerald-500 text-slate-950 px-1.5 py-0.5 rounded font-extrabold">最低價</span>` : ''}
-              </div>
-              <div class="text-[11px] text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
-                <span><i class="fa-solid fa-store text-orange-400 mr-0.5"></i>${escapeHtml(r.store)}</span>
-                ${ts ? `<span><i class="fa-regular fa-clock text-slate-500 mr-0.5"></i>${escapeHtml(ts)}</span>` : ''}
-                ${r.barcode ? `<span class="font-mono text-slate-500">#${escapeHtml(r.barcode)}</span>` : ''}
-                ${r.promoPeriod ? `<span class="text-amber-300"><i class="fa-solid fa-tag mr-0.5"></i>特價：${escapeHtml(r.promoPeriod)}</span>` : ''}
+          <div class="p-3.5 rounded-xl border ${isLowest ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-[#30363d] bg-[#21262d]'} space-y-2">
+            <!-- 第 1 列：完整商品名稱（不截斷）＋ 右側操作按鈕 -->
+            <div class="flex items-start justify-between gap-2">
+              <span class="font-bold text-slate-100 text-sm leading-snug break-words flex-1">${escapeHtml(r.name)}</span>
+              <div class="flex items-center gap-1 shrink-0 -mt-1 -mr-1">
+                ${r.barcode ? `<button type="button" onclick="fillFromRecord('${escapeHtml(r.barcode)}')" class="p-1.5 text-orange-400 hover:bg-[#30363d] rounded-lg transition" title="再次記錄此商品"><i class="fa-solid fa-plus-circle"></i></button>` : ''}
+                <button type="button" onclick="removeRecord(${r.rowIndex})" class="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg transition" title="刪除"><i class="fa-solid fa-trash-can"></i></button>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-base font-black font-mono ${isLowest ? 'text-emerald-400' : 'text-white'}">$${r.price.toLocaleString()}</span>
-              <button type="button" onclick="fillFromRecord('${escapeHtml(r.barcode)}')" class="p-1.5 text-orange-400 hover:bg-[#30363d] rounded-lg transition" title="再次記錄此商品">
-                <i class="fa-solid fa-plus-circle"></i>
-              </button>
-              <button type="button" onclick="removeRecord(${r.rowIndex})" class="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg transition" title="刪除">
-                <i class="fa-solid fa-trash-can"></i>
-              </button>
+
+            <!-- 第 2 列：規格 ＋ 換算價格 同一行 -->
+            ${(r.spec || convertedText) ? `
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${r.spec ? `<span class="text-[11px] bg-[#0d1117] text-orange-300 border border-[#30363d] px-2 py-0.5 rounded font-mono">${escapeHtml(r.spec)}</span>` : ''}
+                ${convertedText ? `<span class="text-[11px] bg-cyan-950/60 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded font-mono">${escapeHtml(convertedText)}</span>` : ''}
+              </div>
+            ` : ''}
+
+            <!-- 第 3 列：發現商家 ＋ 最低價 同一行，右側顯示價格 -->
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold text-orange-300 bg-orange-500/10 border border-orange-500/30 px-2 py-0.5 rounded">
+                  <i class="fa-solid fa-store mr-1"></i>${escapeHtml(r.store)}
+                </span>
+                ${isLowest ? `<span class="text-[10px] bg-emerald-500 text-slate-950 px-1.5 py-0.5 rounded font-extrabold">最低價</span>` : ''}
+              </div>
+              <span class="text-lg font-black font-mono shrink-0 ${isLowest ? 'text-emerald-400' : 'text-white'}">$${r.price.toLocaleString()}</span>
+            </div>
+
+            <!-- 第 4 列：時間戳記、條碼與特價期間 -->
+            <div class="text-[11px] text-slate-400 pt-1.5 border-t border-[#30363d]/70 flex items-center gap-x-3 gap-y-1 flex-wrap">
+              ${ts ? `<span><i class="fa-regular fa-clock text-slate-500 mr-1"></i>${escapeHtml(ts)}</span>` : ''}
+              ${r.barcode ? `<span class="font-mono text-slate-500">#${escapeHtml(r.barcode)}</span>` : ''}
+              ${r.promoPeriod ? `<span class="text-amber-300 font-medium"><i class="fa-solid fa-tag mr-1"></i>特價：${escapeHtml(r.promoPeriod)}</span>` : ''}
             </div>
           </div>
         `;
