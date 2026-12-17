@@ -738,11 +738,11 @@
   };
 
   try {
-    const res = await fetch(GAS_API_URL, {
+        const res = await fetch(GAS_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'add', token: getAccessToken(), payload: payload })
-
+    });
     const result = await res.json();
     btn.disabled = false;
     btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i><span>儲存至雲端試算表</span>';
@@ -853,11 +853,11 @@
     async function removeRecord(rowIndex) {
   if (!confirm('確定要刪除這筆價格紀錄嗎？')) return;
   try {
-    const res = await fetch(GAS_API_URL, {
+        const res = await fetch(GAS_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'delete', token: getAccessToken(), rowIndex: rowIndex })
-
+    });
     const result = await res.json();
     if (result && result.success) {
       showToast('已刪除紀錄');
