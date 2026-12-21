@@ -926,9 +926,9 @@
     function getLowestPriceMap() {
       const map = {};
       allRecords.forEach(r => {
-        if (!r.barcode) return;
-        if (!map[r.barcode] || r.price < map[r.barcode]) {
-          map[r.barcode] = r.price;
+        const key = getProductKey(r);
+        if (map[key] === undefined || r.price < map[key]) {
+          map[key] = r.price;
         }
       });
       return map;
@@ -1195,18 +1195,18 @@
       const lowestMap = getLowestPriceMap();
 
       container.innerHTML = filtered.map(r => {
-        const isLowest = r.price === lowestMap[r.barcode];
+        const isLowest = r.price === lowestMap[getProductKey(r)];
         const convertedText = r.convertedPrice || calculateConvertedPrice(r.spec, r.price);
         const ts = r.timestamp || r.date;
         return `
           <div class="p-3 rounded-xl border ${isLowest ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-[#30363d] bg-[#21262d]'}">
             <div class="flex items-start justify-between gap-2">
               <div class="font-bold text-slate-100 text-[15px] leading-snug break-words min-w-0 flex-1">${escapeHtml(r.name)}</div>
-              <button type="button" onclick="removeRecord(${r.rowIndex})" class="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg transition shrink-0" title="刪除">
+              <button type="button" onclick="removeRecord(${r.rowIndex})" class="px-1.5 py-0.5 -mt-0.5 text-slate-400 hover:text-rose-400 rounded-lg transition shrink-0" title="刪除">
                 <i class="fa-solid fa-trash-can"></i>
               </button>
             </div>
-            <div class="flex items-center justify-between gap-2 mt-1.5">
+            <div class="flex items-center justify-between gap-2 mt-1">
               <div class="flex items-center gap-1.5 flex-wrap min-w-0 flex-1">
                 ${r.spec ? `<span class="text-[11px] bg-[#0d1117] text-orange-300 border border-[#30363d] px-1.5 py-0.5 rounded">${escapeHtml(r.spec)}</span>` : ''}
                 ${convertedText ? `<span class="text-[11px] bg-cyan-950/60 text-cyan-300 border border-cyan-500/30 px-1.5 py-0.5 rounded font-mono">${escapeHtml(convertedText)}</span>` : ''}
