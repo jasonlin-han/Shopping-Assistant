@@ -432,6 +432,17 @@
   </nav>
 
   <!-- 提示訊息 Toast -->
+
+  <div id="deleteModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/70 px-4">
+    <div class="w-full max-w-sm rounded-2xl border border-orange-500/60 bg-[#0d1117] p-5 text-center shadow-2xl">
+      <div class="text-white text-base font-bold">確定要刪除這筆價格紀錄嗎？</div>
+      <div id="deleteModalDetail" class="mt-4 space-y-1.5 text-sm text-slate-100"></div>
+      <div class="mt-5 flex gap-3">
+        <button type="button" id="deleteCancelBtn" class="flex-1 rounded-xl bg-slate-600 py-3 text-white font-bold">取消</button>
+        <button type="button" id="deleteConfirmBtn" class="flex-1 rounded-xl bg-rose-600 py-3 text-white font-bold">確定刪除</button>
+      </div>
+    </div>
+  </div>
   <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 bg-[#21262d] border border-orange-500/50 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
 
     <div id="passcodeModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -1246,8 +1257,36 @@
       document.getElementById('originalPrice').focus();
     }
 
+function confirmDeleteRecord(record) {
+  return new Promise(resolve => {
+    const modal = document.getElementById('deleteModal');
+    const detail = document.getElementById('deleteModalDetail');
+    const lines = [];
+    if (record) {
+      lines.push('商品：' + record.name);
+      if (record.spec) lines.push('規格：' + record.spec);
+      lines.push('價格：$' + Number(record.price).toLocaleString());
+      if (record.store) lines.push('商家：' + record.store);
+      const ts = record.timestamp || record.date;
+      if (ts) lines.push('日期：' + ts);
+    }
+    detail.innerHTML = lines.map(l => '<div>' + escapeHtml(l) + '</div>').join('');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    const done = value => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      resolve(value);
+    };
+    document.getElementById('deleteCancelBtn').onclick = () => done(false);
+    document.getElementById('deleteConfirmBtn').onclick = () => done(true);
+    modal.onclick = e => { if (e.target === modal) done(false); };
+  });
+}
+
 async function removeRecord(rowIndex) {
-  if (!confirm('確定要刪除這筆價格紀錄嗎？')) return;
+  const record = allRecords.find(r => r.rowIndex === rowIndex);
+  if (!(await confirmDeleteRecord(record))) return;
   try {
     const res = await fetch(GAS_API_URL, {
       method: 'POST',
