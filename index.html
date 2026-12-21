@@ -1004,12 +1004,12 @@
                   ${g.spec ? `<span class="text-[11px] bg-[#0d1117] text-orange-300 border border-[#30363d] px-2 py-1 rounded-md font-mono">${escapeHtml(g.spec)}</span>` : ''}
                   ${convertedText ? `<span class="text-[11px] bg-cyan-950/60 text-cyan-300 border border-cyan-500/30 px-2 py-1 rounded-md font-mono">${escapeHtml(convertedText)}</span>` : ''}
                 </div>` : ''}
-                <div class="text-[11px] text-slate-300 whitespace-nowrap tracking-tight">最近：$${g.latest.price.toLocaleString()} · ${escapeHtml(g.latest.store)}${latestTime ? ' · ' + escapeHtml(latestTime) : ''}</div>
                 <div class="text-[11px] text-slate-300 flex items-center gap-1 whitespace-nowrap">
                   <span>共 ${g.records.length} 筆</span><span>·</span>
                   <span>${g.stores.length} 家商家</span><span>·</span>
                   ${g.barcode ? `<span class="font-mono">#${escapeHtml(g.barcode)}</span>` : '<span>無條碼</span>'}
                 </div>
+                <div class="text-[11px] text-slate-300 whitespace-nowrap tracking-tight">最近：$${g.latest.price.toLocaleString()} · ${escapeHtml(g.latest.store)}${latestTime ? ' · ' + escapeHtml(latestTime) : ''}</div>
               </div>
               <div class="text-right shrink-0">
                 <span class="text-[10px] bg-emerald-500 text-slate-950 px-1.5 py-0.5 rounded font-extrabold inline-block">歷史最低價</span>
