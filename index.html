@@ -474,7 +474,7 @@
         </button>
       </div>
       <div id="onlinePriceResults" class="overflow-y-auto space-y-2 pr-0.5"></div>
-      <p class="text-[10px] text-slate-500">價格來自 PChome、momo 即時搜尋，包裝規格可能不同，記入前請確認名稱與規格。</p>
+      <p class="text-[10px] text-slate-500">價格來自 PChome、momo、Yahoo購物中心、家樂福即時搜尋，包裝規格可能不同，記入前請確認名稱與規格。</p>
     </div>
   </div>
 
@@ -858,6 +858,13 @@
 
     async function submitForm(e) {
       e.preventDefault();
+      const originalVal = parseFloat(document.getElementById('originalPrice').value);
+      const saleVal = parseFloat(document.getElementById('price').value);
+      if (!isNaN(saleVal) && !isNaN(originalVal) && saleVal > originalVal) {
+        showToast('特價比原價高，請檢查有沒有填反');
+        document.getElementById('price').focus();
+        return;
+      }
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>儲存中...</span>';
@@ -1054,7 +1061,7 @@
       } else {
         document.getElementById('priceAlertCard').classList.add('hidden');
       }
-      document.getElementById('price').focus();
+      document.getElementById('originalPrice').focus();
     }
 
     let currentOnlinePriceGroup = null;
@@ -1147,8 +1154,13 @@
       document.getElementById('specQty').value = '';
       document.getElementById('specCount').value = '';
       if (g.spec) setSpecFieldsFromString(g.spec);
-      document.getElementById('originalPrice').value = (r.origPrice && r.origPrice > r.price) ? r.origPrice : '';
-      document.getElementById('price').value = r.price;
+      if (r.origPrice && r.origPrice > r.price) {
+        document.getElementById('originalPrice').value = r.origPrice;
+        document.getElementById('price').value = r.price;
+      } else {
+        document.getElementById('originalPrice').value = r.price;
+        document.getElementById('price').value = '';
+      }
       document.getElementById('store').value = r.source;
       clearPromoDates();
       autoFillConvertedPrice();
@@ -1226,8 +1238,11 @@
       document.getElementById('specQty').value = '';
       document.getElementById('specCount').value = '';
       document.getElementById('convertedPrice').value = '';
+      document.getElementById('originalPrice').value = '';
+      document.getElementById('price').value = '';
+      clearPromoDates();
       checkBarcodeHistory(barcode);
-      document.getElementById('price').focus();
+      document.getElementById('originalPrice').focus();
     }
 
 async function removeRecord(rowIndex) {
