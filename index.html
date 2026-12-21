@@ -87,6 +87,7 @@
       padding-bottom: 84px;
     }
 
+    #pageProducts,
     #pageHistory {
       display: none;
       flex-direction: column;
@@ -115,6 +116,7 @@
         <div class="flex items-center space-x-1.5 bg-black/20 px-2.5 py-1.5 rounded-full">
           <button type="button" id="dotPage0" onclick="switchPage(0)" class="w-2.5 h-2.5 rounded-full bg-white transition-all"></button>
           <button type="button" id="dotPage1" onclick="switchPage(1)" class="w-2 h-2 rounded-full bg-white/40 transition-all"></button>
+          <button type="button" id="dotPage2" onclick="switchPage(2)" class="w-2 h-2 rounded-full bg-white/40 transition-all"></button>
         </div>
       </div>
     </div>
@@ -164,7 +166,7 @@
 
         <!-- 歷史比價提示卡片 -->
         <section id="priceAlertCard" class="hidden rounded-2xl p-4 shadow-xl bg-amber-950/35 border border-amber-500/50 space-y-2.5">
-          <div class="flex items-start justify-between gap-3">
+          <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <span class="inline-block bg-amber-500 text-slate-950 text-[11px] font-extrabold px-2 py-0.5 rounded-md mb-1">
                 <i class="fa-solid fa-tag mr-1"></i>歷史比價提醒
@@ -188,14 +190,14 @@
             <span>商品資訊記錄</span>
           </h2>
 
-          <form id="recordForm" onsubmit="submitForm(event)" class="space-y-3.5">
+          <form id="recordForm" autocomplete="off" onsubmit="submitForm(event)" class="space-y-3.5">
             <!-- 條碼 -->
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1">
               <i class="fa-solid fa-barcode mr-1 text-orange-400"></i>條碼 <span class="text-slate-400 font-normal">(選填)</span>
               </label>
               <div class="flex gap-2">
-                <input type="text" id="barcode" placeholder="掃描、輸入條碼，或留空直接記錄" oninput="checkBarcodeHistory(this.value)"
+                <input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="text" id="barcode" placeholder="掃描、輸入條碼，或留空直接記錄" oninput="checkBarcodeHistory(this.value)"
                   class="flex-1 bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-white font-mono focus:outline-none">
                 <button type="button" onclick="clearForm()" class="px-3.5 py-2.5 bg-[#21262d] hover:bg-[#30363d] text-slate-300 border border-[#30363d] rounded-xl text-xs font-bold transition">
                   清空
@@ -209,20 +211,21 @@
               <label class="block text-xs font-semibold text-slate-300 mb-1">
                 <i class="fa-solid fa-box-open mr-1 text-orange-400"></i>商品名稱 <span class="text-rose-400">*</span>
               </label>
-              <input type="text" id="name" required placeholder="例如：洗髮精"
+              <input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="text" id="name" required placeholder="例如：洗髮精"
                 class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none">
             </div>
 
-            <!-- 備註/規格（容量、重量）自己獨立一行 -->
-            <div>
+            <!-- 規格（容量、重量）＋數量同一行：數字與單位合併在同一個膠囊 -->
+            <div class="grid grid-cols-[1.5fr_1fr] gap-2.5">
+              <div class="min-w-0">
               <label class="block text-xs font-semibold text-slate-300 mb-1">
-                <i class="fa-solid fa-scale-balanced mr-1 text-orange-400"></i>備註 / 規格 (容量、重量)
+                <i class="fa-solid fa-scale-balanced mr-1 text-orange-400"></i>規格 (容量、重量)
               </label>
-              <div class="flex gap-2">
-                <input type="number" id="specQty" min="0" step="any" placeholder="例如：2000" oninput="autoFillConvertedPrice()"
-                  class="flex-1 min-w-0 bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-white font-mono focus:outline-none">
+              <div class="flex items-center bg-[#21262d] border border-[#30363d] focus-within:border-orange-500 rounded-xl px-3">
+                <input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="number" id="specQty" min="0" step="any" placeholder="例如：2000" oninput="autoFillConvertedPrice()"
+                  class="flex-1 min-w-0 bg-transparent py-2 text-sm text-white font-mono focus:outline-none">
                 <select id="specUnit" onchange="autoFillConvertedPrice()"
-                  class="w-28 shrink-0 bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-2.5 py-2.5 text-sm text-white focus:outline-none">
+                  class="w-16 shrink-0 bg-transparent border-l border-[#30363d] pl-2 py-2 text-sm text-white focus:outline-none">
                   <option value="ml" selected>ml</option>
                   <option value="L">L</option>
                   <option value="g">g</option>
@@ -239,23 +242,42 @@
                   <option value="盒">盒</option>
                 </select>
               </div>
+              </div>
+              <div class="min-w-0">
+                <label class="block text-xs font-semibold text-slate-300 mb-1">
+                  <i class="fa-solid fa-layer-group mr-1 text-orange-400"></i>數量
+                </label>
+                <div class="flex items-center bg-[#21262d] border border-[#30363d] focus-within:border-orange-500 rounded-xl px-3">
+                  <input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="number" id="specCount" min="0" step="1" placeholder="例如：50" oninput="autoFillConvertedPrice()"
+                    class="flex-1 min-w-0 bg-transparent py-2 text-sm text-white font-mono focus:outline-none">
+                  <span class="shrink-0 border-l border-[#30363d] pl-2.5 py-2 text-sm text-slate-300">入</span>
+                </div>
+              </div>
             </div>
 
-            <!-- 價格 跟 換算價格 同一行 -->
+            <!-- 原價 跟 特價 同一行，換算價格下一行 -->
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-xs font-semibold text-slate-300 mb-1">
-                  <i class="fa-solid fa-sack-dollar mr-1 text-orange-400"></i>價格 <span class="text-rose-400">*</span>
+                  <i class="fa-solid fa-tag mr-1 text-orange-400"></i>原價
                 </label>
-                <input type="number" id="price" required min="0" step="0.1" placeholder="輸入價格" oninput="autoFillConvertedPrice()"
-                  class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-emerald-400 font-bold font-mono focus:outline-none">
+                <input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="number" id="originalPrice" required min="0" step="0.1" placeholder="輸入原價" oninput="autoFillConvertedPrice()"
+                  class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-slate-300 font-mono focus:outline-none">
               </div>
 
               <div>
                 <label class="block text-xs font-semibold text-slate-300 mb-1">
+                  <i class="fa-solid fa-sack-dollar mr-1 text-orange-400"></i>特價
+                </label>
+                <input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="number" id="price" min="0" step="0.1" placeholder="沒特價可留空" oninput="autoFillConvertedPrice()"
+                  class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-emerald-400 font-bold font-mono focus:outline-none">
+              </div>
+
+              <div class="col-span-2">
+                <label class="block text-xs font-semibold text-slate-300 mb-1">
                   <i class="fa-solid fa-calculator mr-1 text-orange-400"></i>換算價格
                 </label>
-                <input type="text" id="convertedPrice" placeholder="例如:100ml/10元"
+                <input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="text" id="convertedPrice" placeholder="例如:100ml/10元"
                   class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-cyan-300 font-mono focus:outline-none">
               </div>
             </div>
@@ -274,12 +296,12 @@
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
                   <span class="block text-[11px] text-slate-400 mb-1">開始</span>
-                  <input type="date" id="promoStart"
+                  <input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="date" id="promoStart"
                     class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none">
                 </div>
                 <div>
                   <span class="block text-[11px] text-slate-400 mb-1">結束</span>
-                  <input type="date" id="promoEnd"
+                  <input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="date" id="promoEnd"
                     class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2 text-xs text-white font-mono focus:outline-none">
                 </div>
               </div>
@@ -290,7 +312,7 @@
               <label class="block text-xs font-semibold text-slate-300 mb-1">
                 <i class="fa-solid fa-store mr-1 text-orange-400"></i>發現商家 <span class="text-rose-400">*</span>
               </label>
-              <input type="text" id="store" required placeholder="輸入或點選下方常見商家"
+              <input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="text" id="store" required placeholder="輸入或點選下方常見商家"
                 class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-3 py-2.5 text-sm text-white mb-2 focus:outline-none">
               <div class="flex flex-wrap gap-1.5">
                 <button type="button" onclick="setStore('全聯')" class="px-2.5 py-1 bg-[#21262d] hover:bg-orange-600/30 text-slate-200 hover:text-orange-300 border border-[#30363d] hover:border-orange-500 rounded-lg text-xs transition">全聯</button>
@@ -325,7 +347,41 @@
       </main>
     </div>
 
-    <!-- 第 2 頁：歷史比價清單（滿版撐開） -->
+    <!-- 第 2 頁：商品清單（每款商品只顯示一次） -->
+    <div id="pageProducts" class="app-page">
+      <div class="max-w-4xl w-full mx-auto px-3.5 pt-3.5 pb-2 flex-1 flex flex-col overflow-hidden space-y-3">
+        <div class="dark-card rounded-2xl p-3.5 shadow-xl flex-1 flex flex-col overflow-hidden space-y-2.5">
+          <div class="flex items-center justify-between shrink-0">
+            <h2 class="text-base font-bold text-slate-100 flex items-center gap-2">
+              <i class="fa-solid fa-boxes-stacked text-orange-400"></i>
+              <span>商品清單</span>
+            </h2>
+            <span id="productFilteredCount" class="text-xs bg-[#21262d] text-orange-400 border border-[#30363d] px-2.5 py-0.5 rounded-full font-bold font-mono">0 款</span>
+          </div>
+
+          <div class="flex gap-2 shrink-0">
+            <div class="relative flex-1 min-w-0">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-xs"></i>
+              <input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="text" id="productSearchInput" oninput="renderProducts()" placeholder="搜尋商品名稱、條碼、規格或商家..."
+                class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl pl-9 pr-3 py-2 text-sm text-white focus:outline-none">
+            </div>
+            <select id="productSort" onchange="renderProducts()" class="w-28 shrink-0 bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl px-2 py-2 text-xs text-white focus:outline-none">
+              <option value="recent" selected>最近紀錄</option>
+              <option value="name">商品名稱</option>
+              <option value="lowest">最低價</option>
+            </select>
+          </div>
+
+          <div id="productsList" class="flex-1 overflow-y-auto space-y-2.5 custom-scrollbar pr-0.5">
+            <div class="text-center py-10 text-slate-400 text-xs">
+              <i class="fa-solid fa-spinner fa-spin mr-1"></i> 載入資料中...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 第 3 頁：歷史比價清單（滿版撐開） -->
     <div id="pageHistory" class="app-page">
       <div class="max-w-4xl w-full mx-auto px-3.5 pt-3.5 pb-2 flex-1 flex flex-col overflow-hidden space-y-3">
         <div class="dark-card rounded-2xl p-3.5 shadow-xl flex-1 flex flex-col overflow-hidden space-y-2.5">
@@ -340,7 +396,7 @@
           <!-- 關鍵字搜尋 -->
           <div class="relative shrink-0">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-xs"></i>
-            <input type="text" id="searchInput" oninput="renderRecords()" placeholder="搜尋商品名稱、條碼、規格、換算價格或商家..."
+            <input autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" type="text" id="searchInput" oninput="renderRecords()" placeholder="搜尋商品名稱、條碼、規格、換算價格或商家..."
               class="w-full bg-[#21262d] border border-[#30363d] focus:border-orange-500 rounded-xl pl-9 pr-3 py-2 text-sm text-white focus:outline-none">
           </div>
 
@@ -356,14 +412,19 @@
   </div>
 
   <!-- 固定底部導覽列 -->
-  <nav class="fixed bottom-0 left-0 right-0 bg-[#161b22] border-t border-[#30363d] z-40 py-2 px-8">
+  <nav class="fixed bottom-0 left-0 right-0 bg-[#161b22] border-t border-[#30363d] z-40 py-2 px-4">
     <div class="max-w-md mx-auto flex justify-around items-center text-slate-400 text-xs">
       <button type="button" id="navBtnScan" onclick="switchPage(0)" class="flex flex-col items-center space-y-1 text-orange-500 hover:text-orange-400 transition focus:outline-none">
         <i class="fa-solid fa-barcode text-lg"></i>
         <span class="font-bold">掃碼登錄</span>
       </button>
 
-      <button type="button" id="navBtnHistory" onclick="switchPage(1)" class="flex flex-col items-center space-y-1 hover:text-orange-400 transition focus:outline-none">
+      <button type="button" id="navBtnProducts" onclick="switchPage(1)" class="flex flex-col items-center space-y-1 hover:text-orange-400 transition focus:outline-none">
+        <i class="fa-solid fa-boxes-stacked text-lg"></i>
+        <span class="font-bold">商品清單</span>
+      </button>
+
+      <button type="button" id="navBtnHistory" onclick="switchPage(2)" class="flex flex-col items-center space-y-1 hover:text-orange-400 transition focus:outline-none">
         <i class="fa-solid fa-clock-rotate-left text-lg"></i>
         <span class="font-bold">比價紀錄</span>
       </button>
@@ -399,12 +460,31 @@
     </div>
   </div>
 
+
+    <div id="onlinePriceModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="dark-card rounded-t-2xl sm:rounded-2xl p-4 w-full max-w-md shadow-2xl space-y-3 border border-cyan-500/40 max-h-[85vh] flex flex-col">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="text-sm font-bold text-white"><i class="fa-solid fa-globe mr-1 text-cyan-300"></i>網路查價</h3>
+          <p id="onlinePriceTitle" class="text-xs text-slate-300 break-words mt-0.5"></p>
+          <p id="onlinePriceCompare" class="text-[11px] text-slate-400 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeOnlinePrice()" class="shrink-0 w-7 h-7 rounded-full bg-[#21262d] border border-[#30363d] text-slate-300 text-xs">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="onlinePriceResults" class="overflow-y-auto space-y-2 pr-0.5"></div>
+      <p class="text-[10px] text-slate-500">價格來自 PChome、momo 即時搜尋，包裝規格可能不同，記入前請確認名稱與規格。</p>
+    </div>
+  </div>
+
   <script>
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxE7RQ8TLyyeQXF2nFPRjB2OQT9KddkPoVukrBCUW8wdas3hXRuVpLWAyQ5Sd53N4SztQ/exec';
     let allRecords = [];
     let html5QrCode = null;
     let isScanning = false;
     let currentPage = 0;
+    let currentProductGroups = [];
 
         function getAccessToken() {
       return localStorage.getItem('SHOPPING_PASSCODE') || '';
@@ -465,17 +545,22 @@
     function getCombinedSpecValue() {
       const qty = (document.getElementById('specQty')?.value || '').trim();
       const unit = (document.getElementById('specUnit')?.value || '').trim();
-      if (!qty) return '';
-      return `${qty}${unit}`;
+      const count = parseInt(document.getElementById('specCount')?.value, 10);
+      if (!qty) return count > 0 ? `${count}入` : '';
+      return `${qty}${unit}` + (count > 1 ? `×${count}入` : '');
     }
 
     function setSpecFieldsFromString(specStr) {
       const raw = String(specStr || '').trim();
       const qtyEl = document.getElementById('specQty');
       const unitEl = document.getElementById('specUnit');
+      const countEl = document.getElementById('specCount');
       if (!qtyEl || !unitEl) return;
 
-      const m = raw.match(/^(\d+(?:\.\d+)?)\s*(ml|L|l|g|kg|抽|張|入|片|顆|包|組|瓶|罐|盒)$/i);
+      const countMatch = raw.match(/[×xX*](\d+)\s*入$/);
+      if (countEl) countEl.value = countMatch ? countMatch[1] : '';
+      const base = countMatch ? raw.slice(0, countMatch.index).trim() : raw;
+      const m = base.match(/^(\d+(?:\.\d+)?)\s*(ml|L|l|g|kg|抽|張|入|片|顆|包|組|瓶|罐|盒)$/i);
       if (m) {
         qtyEl.value = m[1];
         const matchedUnit = m[2].toLowerCase() === 'l' ? 'L' : m[2];
@@ -491,34 +576,36 @@
       const price = Number(priceVal) || 0;
       const raw = String(specText || '').trim().toLowerCase();
       if (price <= 0 || !raw) return '';
+      const countMatch = raw.match(/[×x*](\d+)\s*入/);
+      const factor = countMatch ? parseInt(countMatch[1], 10) : 1;
 
       const lMatch = raw.match(/(\d+(?:\.\d+)?)\s*(?:l|公升)(?![a-z])/);
       if (lMatch) {
-        const ml = parseFloat(lMatch[1]) * 1000;
+        const ml = parseFloat(lMatch[1]) * 1000 * factor;
         if (ml > 0) return `100ml / ${formatNum((price / ml) * 100)}元`;
       }
 
       const mlMatch = raw.match(/(\d+(?:\.\d+)?)\s*(?:ml|毫升|cc)/);
       if (mlMatch) {
-        const ml = parseFloat(mlMatch[1]);
+        const ml = parseFloat(mlMatch[1]) * factor;
         if (ml > 0) return `100ml / ${formatNum((price / ml) * 100)}元`;
       }
 
       const kgMatch = raw.match(/(\d+(?:\.\d+)?)\s*(?:kg|公斤)/);
       if (kgMatch) {
-        const g = parseFloat(kgMatch[1]) * 1000;
+        const g = parseFloat(kgMatch[1]) * 1000 * factor;
         if (g > 0) return `100g / ${formatNum((price / g) * 100)}元`;
       }
 
       const gMatch = raw.match(/(\d+(?:\.\d+)?)\s*(?:g|公克)(?![a-z])/);
       if (gMatch) {
-        const g = parseFloat(gMatch[1]);
+        const g = parseFloat(gMatch[1]) * factor;
         if (g > 0) return `100g / ${formatNum((price / g) * 100)}元`;
       }
 
       const unitMatch = raw.match(/(\d+(?:\.\d+)?)\s*(抽|張|入|片|顆|包|組|瓶|罐|盒)/);
       if (unitMatch) {
-        const qty = parseFloat(unitMatch[1]);
+        const qty = parseFloat(unitMatch[1]) * factor;
         const unit = unitMatch[2];
         if (qty > 0) return `1${unit} / ${formatNum(price / qty)}元`;
       }
@@ -534,7 +621,7 @@
 
     function autoFillConvertedPrice() {
       const spec = getCombinedSpecValue();
-      const price = document.getElementById('price')?.value || 0;
+      const price = document.getElementById('price')?.value || document.getElementById('originalPrice')?.value || 0;
       const convertedInput = document.getElementById('convertedPrice');
       if (convertedInput) {
         convertedInput.value = calculateConvertedPrice(spec, price);
@@ -568,35 +655,43 @@
 
     function switchPage(pageIndex) {
       currentPage = pageIndex;
-      const pageScan = document.getElementById('pageScan');
-      const pageHistory = document.getElementById('pageHistory');
-      const dot0 = document.getElementById('dotPage0');
-      const dot1 = document.getElementById('dotPage1');
-      const navScan = document.getElementById('navBtnScan');
-      const navHistory = document.getElementById('navBtnHistory');
-      const titleEl = document.getElementById('headerMainTitle');
-      const subEl = document.getElementById('headerSubTitle');
+      const pages = [
+        document.getElementById('pageScan'),
+        document.getElementById('pageProducts'),
+        document.getElementById('pageHistory')
+      ];
+      const dots = [
+        document.getElementById('dotPage0'),
+        document.getElementById('dotPage1'),
+        document.getElementById('dotPage2')
+      ];
+      const navs = [
+        document.getElementById('navBtnScan'),
+        document.getElementById('navBtnProducts'),
+        document.getElementById('navBtnHistory')
+      ];
+      const titles = [
+        ['購物條碼比價助手', '條碼掃描登錄 || 歷史最低價比對'],
+        ['商品清單', '每款商品只顯示一次 || 最低價一覽'],
+        ['歷史比價紀錄', '商品價格查詢 || 最低價標示']
+      ];
 
-      if (pageIndex === 0) {
-        pageScan.style.display = 'block';
-        pageHistory.style.display = 'none';
-        dot0.className = 'w-2.5 h-2.5 rounded-full bg-white transition-all';
-        dot1.className = 'w-2 h-2 rounded-full bg-white/40 transition-all';
-        navScan.classList.add('text-orange-500');
-        navHistory.classList.remove('text-orange-500');
-        titleEl.textContent = '購物條碼比價助手';
-        subEl.textContent = '條碼掃描登錄 || 歷史最低價比對';
-      } else {
-        stopScanner();
-        pageScan.style.display = 'none';
-        pageHistory.style.display = 'flex';
-        dot0.className = 'w-2 h-2 rounded-full bg-white/40 transition-all';
-        dot1.className = 'w-2.5 h-2.5 rounded-full bg-white transition-all';
-        navScan.classList.remove('text-orange-500');
-        navHistory.classList.add('text-orange-500');
-        titleEl.textContent = '歷史比價紀錄';
-        subEl.textContent = '商品價格查詢 || 最低價標示';
-      }
+      if (pageIndex !== 0) stopScanner();
+
+      pages.forEach((page, i) => {
+        page.style.display = i === pageIndex ? (i === 0 ? 'block' : 'flex') : 'none';
+      });
+      dots.forEach((dot, i) => {
+        dot.className = (i === pageIndex ? 'w-2.5 h-2.5 bg-white' : 'w-2 h-2 bg-white/40') + ' rounded-full transition-all';
+      });
+      navs.forEach((nav, i) => {
+        nav.classList.toggle('text-orange-500', i === pageIndex);
+      });
+
+      document.getElementById('headerMainTitle').textContent = titles[pageIndex][0];
+      document.getElementById('headerSubTitle').textContent = titles[pageIndex][1];
+
+      if (pageIndex === 1) renderProducts();
     }
 
     function playBeep() {
@@ -666,11 +761,11 @@
 
     function updateStats() {
       const todayStr = getTodayTaipeiStr();
-      const uniqueBarcodes = new Set(allRecords.map(r => r.barcode).filter(Boolean));
+      const uniqueProducts = getProductGroups();
       const todayCount = allRecords.filter(r => normalizeComparableDate(r.timestamp || r.date) === todayStr).length;
 
       document.getElementById('statTotalRecords').textContent = allRecords.length + ' 筆';
-      document.getElementById('statUniqueItems').textContent = uniqueBarcodes.size + ' 款';
+      document.getElementById('statUniqueItems').textContent = uniqueProducts.length + ' 款';
       document.getElementById('statTodayCount').textContent = todayCount + ' 筆';
       document.getElementById('recordCountBadge').textContent = allRecords.length + ' 筆';
     }
@@ -706,6 +801,7 @@
         allRecords = Array.isArray(json.data) ? json.data : [];
         updateStats();
         renderRecords();
+        renderProducts();
         const currentBarcode = document.getElementById('barcode').value.trim();
         if (currentBarcode) checkBarcodeHistory(currentBarcode);
         icon.classList.remove('fa-spin');
@@ -772,7 +868,8 @@
         name: document.getElementById('name').value,
         spec: combinedSpec,
         price: document.getElementById('price').value,
-        convertedPrice: document.getElementById('convertedPrice').value || calculateConvertedPrice(combinedSpec, document.getElementById('price').value),
+        originalPrice: document.getElementById('originalPrice').value,
+        convertedPrice: document.getElementById('convertedPrice').value || calculateConvertedPrice(combinedSpec, document.getElementById('price').value || document.getElementById('originalPrice').value),
         promoPeriod: getPromoPeriodValue(),
         store: document.getElementById('store').value
       };
@@ -805,6 +902,8 @@
       document.getElementById('barcode').value = '';
       document.getElementById('name').value = '';
       document.getElementById('specQty').value = '';
+      document.getElementById('specCount').value = '';
+      document.getElementById('originalPrice').value = '';
       document.getElementById('price').value = '';
       document.getElementById('convertedPrice').value = '';
       clearPromoDates();
@@ -829,6 +928,238 @@
     }
 
 
+    function getProductKey(r) {
+      const barcode = String(r.barcode || '').trim();
+      if (barcode) return 'barcode:' + barcode;
+      return 'name:' + String(r.name || '').trim().toLowerCase() + '|' + String(r.spec || '').trim().toLowerCase();
+    }
+
+    function getProductGroups() {
+      const map = new Map();
+      allRecords.forEach(r => {
+        const key = getProductKey(r);
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(r);
+      });
+      return [...map.values()].map(records => {
+        const latest = records[0];
+        const lowest = records.reduce((min, cur) => cur.price < min.price ? cur : min, records[0]);
+        const specRecord = records.find(r => r.spec) || latest;
+        return {
+          records: records,
+          latest: latest,
+          lowest: lowest,
+          name: latest.name,
+          spec: specRecord.spec || '',
+          barcode: latest.barcode || '',
+          stores: [...new Set(records.map(r => r.store).filter(Boolean))]
+        };
+      });
+    }
+
+    function renderProducts() {
+      const listEl = document.getElementById('productsList');
+      if (!listEl) return;
+      const keyword = (document.getElementById('productSearchInput')?.value || '').trim().toLowerCase();
+      const sortBy = document.getElementById('productSort')?.value || 'recent';
+
+      let groups = getProductGroups().filter(g =>
+        !keyword ||
+        g.name.toLowerCase().includes(keyword) ||
+        g.barcode.toLowerCase().includes(keyword) ||
+        g.spec.toLowerCase().includes(keyword) ||
+        g.stores.some(store => store.toLowerCase().includes(keyword))
+      );
+
+      if (sortBy === 'name') {
+        groups.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
+      } else if (sortBy === 'lowest') {
+        groups.sort((a, b) => a.lowest.price - b.lowest.price);
+      }
+
+      currentProductGroups = groups;
+      document.getElementById('productFilteredCount').textContent = groups.length + ' 款';
+
+      if (groups.length === 0) {
+        listEl.innerHTML = '<div class="text-center py-10 text-slate-400 text-xs">尚無商品，先到「掃碼登錄」新增一筆</div>';
+        return;
+      }
+
+      listEl.innerHTML = groups.map((g, idx) => {
+        const latestTime = g.latest.timestamp || g.latest.date || '';
+        const convertedText = g.lowest.convertedPrice || calculateConvertedPrice(g.lowest.spec || g.spec, g.lowest.price);
+        return `
+          <div class="p-3.5 rounded-2xl border border-[#30363d] bg-[#21262d] space-y-2.5">
+            <div class="font-bold text-slate-100 text-[15px] leading-snug break-words">${escapeHtml(g.name)}</div>
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1 space-y-2 pt-0.5">
+                ${(g.spec || convertedText) ? `<div class="flex items-center gap-1.5 flex-wrap">
+                  ${g.spec ? `<span class="text-[11px] bg-[#0d1117] text-orange-300 border border-[#30363d] px-2 py-1 rounded-md font-mono">${escapeHtml(g.spec)}</span>` : ''}
+                  ${convertedText ? `<span class="text-[11px] bg-cyan-950/60 text-cyan-300 border border-cyan-500/30 px-2 py-1 rounded-md font-mono">${escapeHtml(convertedText)}</span>` : ''}
+                </div>` : ''}
+                <div class="text-[11px] text-slate-300 whitespace-nowrap tracking-tight">最近：$${g.latest.price.toLocaleString()} · ${escapeHtml(g.latest.store)}${latestTime ? ' · ' + escapeHtml(latestTime) : ''}</div>
+                <div class="text-[11px] text-slate-300 flex items-center gap-1 whitespace-nowrap">
+                  <span>共 ${g.records.length} 筆</span><span>·</span>
+                  <span>${g.stores.length} 家商家</span><span>·</span>
+                  ${g.barcode ? `<span class="font-mono">#${escapeHtml(g.barcode)}</span>` : '<span>無條碼</span>'}
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-[10px] bg-emerald-500 text-slate-950 px-1.5 py-0.5 rounded font-extrabold inline-block">歷史最低價</span>
+                <span class="text-xl font-black font-mono text-emerald-400 block leading-none mt-1.5">$${g.lowest.price.toLocaleString()}</span>
+                <span class="text-[15px] text-slate-300 block mt-1">${escapeHtml(g.lowest.store)}</span>
+              </div>
+            </div>
+            ${g.lowest.promoPeriod ? `<div class="text-[11px] text-amber-300 whitespace-nowrap"><i class="fa-solid fa-tag mr-1"></i>特價：${formatPromoPeriod(g.lowest.promoPeriod)}</div>` : ''}
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="openProductHistory(${idx})" class="py-2 bg-[#0d1117] hover:bg-[#30363d] text-slate-200 border border-[#30363d] rounded-xl text-xs font-bold transition">
+                <i class="fa-solid fa-clock-rotate-left mr-1 text-orange-400"></i>查看紀錄
+              </button>
+              <button type="button" onclick="openOnlinePrice(${idx})" class="py-2 bg-cyan-600/20 hover:bg-cyan-600/40 text-cyan-300 border border-cyan-500/40 rounded-xl text-xs font-bold transition">
+                <i class="fa-solid fa-globe mr-1"></i>網路查價
+              </button>
+              <button type="button" onclick="fillFromProduct(${idx})" class="py-2 bg-orange-600/20 hover:bg-orange-600/40 text-orange-300 border border-orange-500/40 rounded-xl text-xs font-bold transition">
+                <i class="fa-solid fa-plus mr-1"></i>再記一筆
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openProductHistory(idx) {
+      const g = currentProductGroups[idx];
+      if (!g) return;
+      document.getElementById('searchInput').value = g.barcode || g.name;
+      renderRecords();
+      switchPage(2);
+    }
+
+    function fillFromProduct(idx) {
+      const g = currentProductGroups[idx];
+      if (!g) return;
+      switchPage(0);
+      document.getElementById('pageScan').scrollTop = 0;
+      document.getElementById('barcode').value = g.barcode || '';
+      document.getElementById('name').value = g.name || '';
+      document.getElementById('specQty').value = '';
+      document.getElementById('specCount').value = '';
+      if (g.spec) setSpecFieldsFromString(g.spec);
+      document.getElementById('originalPrice').value = '';
+      document.getElementById('price').value = '';
+      document.getElementById('convertedPrice').value = '';
+      clearPromoDates();
+      if (g.barcode) {
+        checkBarcodeHistory(g.barcode);
+      } else {
+        document.getElementById('priceAlertCard').classList.add('hidden');
+      }
+      document.getElementById('price').focus();
+    }
+
+    let currentOnlinePriceGroup = null;
+    let currentOnlinePriceResults = [];
+
+    async function openOnlinePrice(idx) {
+      const g = currentProductGroups[idx];
+      if (!g) return;
+      currentOnlinePriceGroup = g;
+      currentOnlinePriceResults = [];
+      const modal = document.getElementById('onlinePriceModal');
+      const resultsEl = document.getElementById('onlinePriceResults');
+      document.getElementById('onlinePriceTitle').textContent = g.name + (g.spec ? '（' + g.spec + '）' : '');
+      document.getElementById('onlinePriceCompare').textContent =
+        '你的歷史最低 $' + g.lowest.price.toLocaleString() + '（' + g.lowest.store + '）';
+      resultsEl.innerHTML = '<div class="text-center py-8 text-slate-300 text-xs"><i class="fa-solid fa-spinner fa-spin mr-1"></i>正在查網路價格...</div>';
+      modal.classList.remove('hidden');
+
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 25000);
+        let json;
+        try {
+          const res = await fetch(GAS_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'priceLookup', token: getAccessToken(), name: g.name, spec: g.spec || '', barcode: g.barcode || '' }),
+            signal: controller.signal
+          });
+          json = await res.json();
+        } finally {
+          clearTimeout(timer);
+        }
+
+        if (json && json.message && json.message.indexOf('未知') !== -1) {
+          resultsEl.innerHTML = '<div class="text-center py-8 text-amber-300 text-xs leading-relaxed">網路查價需要新版後端<br>請換上新的 .gs 並重新部署後再查</div>';
+          return;
+        }
+
+        const results = (json && json.results) || [];
+        currentOnlinePriceResults = results;
+        if (!results.length) {
+          resultsEl.innerHTML = '<div class="text-center py-8 text-slate-400 text-xs">網路上查不到這款商品的價格</div>';
+          return;
+        }
+
+        const netLowest = results[0].price;
+        const diff = netLowest - g.lowest.price;
+        document.getElementById('onlinePriceCompare').textContent =
+          '你的歷史最低 $' + g.lowest.price.toLocaleString() + '（' + g.lowest.store + '） · 網路最低 $' +
+          netLowest.toLocaleString() + (diff < 0 ? '，便宜 $' + Math.abs(diff).toLocaleString() : diff > 0 ? '，貴 $' + diff.toLocaleString() : '，一樣');
+
+        resultsEl.innerHTML = results.map((r, i) => `
+          <div class="p-3 rounded-xl border ${i === 0 ? 'border-emerald-500/50' : 'border-[#30363d]'} bg-[#21262d] space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-[10px] bg-cyan-600/20 text-cyan-300 border border-cyan-500/40 px-1.5 py-0.5 rounded font-bold">${escapeHtml(r.source)}</span>
+                ${i === 0 ? '<span class="text-[10px] bg-emerald-500 text-slate-950 px-1.5 py-0.5 rounded font-extrabold ml-1">網路最低</span>' : ''}
+                <div class="text-xs text-slate-100 leading-snug break-words mt-1">${escapeHtml(r.name)}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-base font-black font-mono text-emerald-400 block leading-tight">$${Number(r.price).toLocaleString()}</span>
+                ${r.origPrice && r.origPrice > r.price ? `<span class="text-[10px] text-slate-500 line-through">$${Number(r.origPrice).toLocaleString()}</span>` : ''}
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener" class="py-1.5 text-center bg-[#0d1117] hover:bg-[#30363d] text-slate-200 border border-[#30363d] rounded-lg text-xs font-bold transition">看商品</a>
+              <button type="button" onclick="recordOnlinePrice(${i})" class="py-1.5 bg-orange-600/20 hover:bg-orange-600/40 text-orange-300 border border-orange-500/40 rounded-lg text-xs font-bold transition">記這筆</button>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        resultsEl.innerHTML = '<div class="text-center py-8 text-rose-300 text-xs">網路查價失敗，請檢查網路後再試</div>';
+      }
+    }
+
+    function closeOnlinePrice() {
+      document.getElementById('onlinePriceModal').classList.add('hidden');
+    }
+
+    function recordOnlinePrice(i) {
+      const g = currentOnlinePriceGroup;
+      const r = currentOnlinePriceResults[i];
+      if (!g || !r) return;
+      closeOnlinePrice();
+      switchPage(0);
+      document.getElementById('pageScan').scrollTop = 0;
+      document.getElementById('barcode').value = g.barcode || '';
+      document.getElementById('name').value = g.name || '';
+      document.getElementById('specQty').value = '';
+      document.getElementById('specCount').value = '';
+      if (g.spec) setSpecFieldsFromString(g.spec);
+      document.getElementById('originalPrice').value = (r.origPrice && r.origPrice > r.price) ? r.origPrice : '';
+      document.getElementById('price').value = r.price;
+      document.getElementById('store').value = r.source;
+      clearPromoDates();
+      autoFillConvertedPrice();
+      if (g.barcode) checkBarcodeHistory(g.barcode);
+      showToast('已帶入網路價 $' + Number(r.price).toLocaleString() + '，確認規格後再儲存');
+    }
+
+    function formatPromoPeriod(promo) {
+      return escapeHtml(promo).replace(/(\d{4}-\d{2}-\d{2})/g, '<span class="whitespace-nowrap">$1</span>');
+    }
+
     function renderRecords() {
       const keyword = (document.getElementById('searchInput').value || '').trim().toLowerCase();
 
@@ -838,7 +1169,6 @@
         (r.spec && r.spec.toLowerCase().includes(keyword)) ||
         (r.convertedPrice && r.convertedPrice.toLowerCase().includes(keyword)) ||
         (r.timestamp && r.timestamp.toLowerCase().includes(keyword)) ||
-        (r.promoPeriod && r.promoPeriod.toLowerCase().includes(keyword)) ||
         r.store.toLowerCase().includes(keyword)
       );
 
@@ -853,45 +1183,37 @@
       const lowestMap = getLowestPriceMap();
 
       container.innerHTML = filtered.map(r => {
-        const isLowest = r.barcode && r.price === lowestMap[r.barcode];
+        const isLowest = r.price === lowestMap[r.barcode];
         const convertedText = r.convertedPrice || calculateConvertedPrice(r.spec, r.price);
         const ts = r.timestamp || r.date;
         return `
-          <div class="p-3.5 rounded-xl border ${isLowest ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-[#30363d] bg-[#21262d]'} space-y-2">
-            <!-- 第 1 列：100% 滿版商品名稱 -->
-            <div>
-              <span class="font-bold text-slate-100 text-sm leading-snug break-words block">${escapeHtml(r.name)}</span>
-            </div>
-
-            <!-- 第 2 列：規格 ＋ 換算價格（左側） || ＋ 與垃圾桶按鈕（右側，位於價格正上方） -->
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                ${r.spec ? `<span class="text-[11px] bg-[#0d1117] text-orange-300 border border-[#30363d] px-2 py-0.5 rounded font-mono">${escapeHtml(r.spec)}</span>` : ''}
-                ${convertedText ? `<span class="text-[11px] bg-cyan-950/60 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded font-mono">${escapeHtml(convertedText)}</span>` : ''}
+          <div class="p-3 rounded-xl border ${isLowest ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-[#30363d] bg-[#21262d]'}">
+            <div class="font-bold text-slate-100 text-sm leading-snug break-words">${escapeHtml(r.name)}</div>
+            <div class="flex items-center justify-between gap-2 mt-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap min-w-0 flex-1">
+                ${r.spec ? `<span class="text-[11px] bg-[#0d1117] text-orange-300 border border-[#30363d] px-1.5 py-0.5 rounded">${escapeHtml(r.spec)}</span>` : ''}
+                ${convertedText ? `<span class="text-[11px] bg-cyan-950/60 text-cyan-300 border border-cyan-500/30 px-1.5 py-0.5 rounded font-mono">${escapeHtml(convertedText)}</span>` : ''}
               </div>
-              <div class="flex items-center gap-1 shrink-0 -mr-1">
-                ${r.barcode ? `<button type="button" onclick="fillFromRecord('${escapeHtml(r.barcode)}')" class="p-1.5 text-orange-400 hover:bg-[#30363d] rounded-lg transition" title="再次記錄此商品"><i class="fa-solid fa-plus-circle"></i></button>` : ''}
-                <button type="button" onclick="removeRecord(${r.rowIndex})" class="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg transition" title="刪除"><i class="fa-solid fa-trash-can"></i></button>
+              <div class="flex items-center gap-2 shrink-0">
+                ${r.originalPrice && r.originalPrice > r.price ? `<span class="text-[11px] text-slate-400 line-through font-mono">$${Number(r.originalPrice).toLocaleString()}</span>` : ''}
+                <span class="text-base font-black font-mono ${isLowest ? 'text-emerald-400' : 'text-white'}">$${r.price.toLocaleString()}</span>
+                <button type="button" onclick="fillFromRecord('${escapeHtml(r.barcode)}')" class="p-1.5 text-orange-400 hover:bg-[#30363d] rounded-lg transition" title="再次記錄此商品">
+                  <i class="fa-solid fa-plus-circle"></i>
+                </button>
+                <button type="button" onclick="removeRecord(${r.rowIndex})" class="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg transition" title="刪除">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
               </div>
             </div>
-
-            <!-- 第 3 列：發現商家 ＋ 最低價（左側） || 價格（右側） -->
-            <div class="flex items-center justify-between gap-2 pt-0.5">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-xs font-bold text-orange-300 bg-orange-500/10 border border-orange-500/30 px-2 py-0.5 rounded">
-                  <i class="fa-solid fa-store mr-1"></i>${escapeHtml(r.store)}
-                </span>
-                ${isLowest ? `<span class="text-[11px] bg-emerald-500 text-slate-950 px-1.5 py-0.5 rounded font-extrabold">最低價</span>` : ''}
-              </div>
-              <span class="text-lg font-black font-mono shrink-0 ${isLowest ? 'text-emerald-400' : 'text-white'}">$${r.price.toLocaleString()}</span>
+            <div class="mt-1.5 flex items-center gap-2 flex-wrap">
+              <span class="text-xs text-slate-200"><i class="fa-solid fa-store text-orange-400 mr-1"></i>${escapeHtml(r.store)}</span>
+              ${isLowest ? `<span class="text-[10px] bg-emerald-500 text-slate-950 px-1.5 py-0.5 rounded font-extrabold">最低價</span>` : ''}
             </div>
-
-            <!-- 第 4 列：時間戳記、條碼與特價期間 -->
-            <div class="text-[11px] text-slate-400 pt-1.5 border-t border-[#30363d]/70 flex items-center gap-x-3 gap-y-1 flex-wrap">
-              ${ts ? `<span><i class="fa-regular fa-clock text-slate-500 mr-1"></i>${escapeHtml(ts)}</span>` : ''}
-              ${r.barcode ? `<span class="font-mono text-slate-500">#${escapeHtml(r.barcode)}</span>` : ''}
-              ${r.promoPeriod ? `<span class="text-amber-300 font-medium"><i class="fa-solid fa-tag mr-1"></i>特價：${escapeHtml(r.promoPeriod)}</span>` : ''}
+            <div class="text-[11px] text-slate-300 mt-1 flex items-center gap-2 flex-wrap">
+              ${ts ? `<span><i class="fa-regular fa-clock text-slate-400 mr-0.5"></i>${escapeHtml(ts)}</span>` : ''}
+              ${r.barcode ? `<span class="font-mono text-slate-400">#${escapeHtml(r.barcode)}</span>` : ''}
             </div>
+            ${r.promoPeriod ? `<div class="text-[11px] text-amber-300 mt-1.5 leading-relaxed"><i class="fa-solid fa-tag mr-1"></i>特價：${formatPromoPeriod(r.promoPeriod)}</div>` : ''}
           </div>
         `;
       }).join('');
@@ -902,6 +1224,7 @@
       document.getElementById('barcode').value = barcode;
       document.getElementById('name').value = '';
       document.getElementById('specQty').value = '';
+      document.getElementById('specCount').value = '';
       document.getElementById('convertedPrice').value = '';
       checkBarcodeHistory(barcode);
       document.getElementById('price').focus();
