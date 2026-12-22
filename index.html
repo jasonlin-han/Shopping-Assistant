@@ -739,7 +739,7 @@
       html5QrCode = new Html5Qrcode('reader');
       html5QrCode.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 260, height: 115 } },
+        { fps: 8, qrbox: { width: 260, height: 115 } },
         (decodedText) => {
           playBeep();
           document.getElementById('barcode').value = decodedText;
@@ -1115,7 +1115,9 @@
         const results = (json && json.results) || [];
         currentOnlinePriceResults = results;
         if (!results.length) {
-          resultsEl.innerHTML = '<div class="text-center py-8 text-slate-400 text-xs">網路上查不到這款商品的價格</div>';
+          const dbg = (json && json.debug) ? Object.keys(json.debug).map(k => k + '：' + json.debug[k]).join('<br>') : '';
+          resultsEl.innerHTML = '<div class="text-center py-8 text-slate-400 text-xs">網路上查不到這款商品的價格</div>' +
+            (dbg ? '<div class="text-[11px] leading-relaxed text-slate-500 border border-[#30363d] rounded-xl p-3">查詢關鍵字：' + escapeHtml(json.query || '') + '<br>' + dbg + '</div>' : '');
           return;
         }
 
