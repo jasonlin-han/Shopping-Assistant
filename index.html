@@ -1117,7 +1117,7 @@
         if (!results.length) {
           const dbg = (json && json.debug) ? Object.keys(json.debug).map(k => k + '：' + json.debug[k]).join('<br>') : '';
           resultsEl.innerHTML = '<div class="text-center py-8 text-slate-400 text-xs">網路上查不到這款商品的價格</div>' +
-            (dbg ? '<div class="text-[11px] leading-relaxed text-slate-500 border border-[#30363d] rounded-xl p-3">查詢關鍵字：' + escapeHtml(json.query || '') + '<br>' + dbg + '</div>' : '');
+            ('<div class="text-[11px] leading-relaxed text-slate-500 border border-[#30363d] rounded-xl p-3">查詢關鍵字：' + escapeHtml(json.query || '') + '（後端版本：' + escapeHtml(json.version || '舊版') + '）' + '<br>' + (dbg || '後端沒有回診斷文字') + '</div>');
           return;
         }
 
@@ -1127,7 +1127,9 @@
           '你的歷史最低 $' + g.lowest.price.toLocaleString() + '（' + g.lowest.store + '） · 網路最低 $' +
           netLowest.toLocaleString() + (diff < 0 ? '，便宜 $' + Math.abs(diff).toLocaleString() : diff > 0 ? '，貴 $' + diff.toLocaleString() : '，一樣');
 
-        resultsEl.innerHTML = results.map((r, i) => `
+        const dbg2 = (json && json.debug) ? Object.keys(json.debug).map(k => k + '：' + json.debug[k]).join('<br>') : '';
+        const dbgBox = '<div class="text-[11px] leading-relaxed text-slate-500 border border-[#30363d] rounded-xl p-3">查詢關鍵字：' + escapeHtml(json.query || '') + '<br>' + dbg2 + '</div>';
+        resultsEl.innerHTML = dbgBox + results.map((r, i) => `
           <div class="p-3 rounded-xl border ${i === 0 ? 'border-emerald-500/50' : 'border-[#30363d]'} bg-[#21262d] space-y-1.5">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
